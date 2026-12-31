@@ -6,7 +6,7 @@ The number in brackets is the one Android compares. It ends with 0 for the unive
 
 A new look for the whole app. Nothing it did before is gone.
 
-- New default color, Baia: the navy of the sea on quiet mist pages, with the orange of the sail only on what has just been saved. Iris, Laguna, Corallo and the colors of your phone are still in Settings. If you never chose a color you will see Baia after the update.
+- New default color, Bay: the navy of the sea on quiet mist pages, with the orange of the sail only on what has just been saved. Iris, Lagoon, Coral and the colors of your phone are still in Settings. If you never chose a color you will see Bay after the update.
 - The bar at the bottom always shows the names of its three pages and keeps its place.
 - Photos and videos are larger in the archive, and its search and filters fold away while you scroll.
 - The viewer names its tools and keeps Delete apart from the others.
