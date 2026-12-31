@@ -4,7 +4,7 @@
 
 ## English
 
-Valid for Riva 3.1.0. If a later version changes something written here, this page changes with it.
+Valid for Riva 3.2.0. If a later version changes something written here, this page changes with it.
 
 **In short.** Riva has no server, no account, no advertising, no analytics and no crash reports. The people who make it receive nothing from your phone. Your phone contacts the site of the post you asked for, and nobody else unless you say so.
 
@@ -38,7 +38,7 @@ Three other addresses are contacted only if you ask. The update of yt-dlp in the
 Instagram shows stories only to signed-in people. If you never sign in inside Riva, nothing here applies to you.
 
 - When you share an Instagram story, Riva first asks for it without an account. It opens the page of the story and the public page of the profile.
-- If Instagram refuses, the profile is public, you have signed in to Instagram in the built-in browser and you have said yes, Riva asks again with that sign-in. It asks for your yes once, before the first time. For Instagram this request comes from your account, like a visit in a browser. Riva presents it as a computer browser, not by its own name, because the story pages known to work are the ones Instagram gives to those.
+- If Instagram refuses, the profile is public, you have signed in to Instagram in the built-in browser and you have said yes, Riva asks again with that sign-in. It asks for your yes before the first time, and again whenever you turn the switch back on in Settings. For Instagram this request comes from your account, like a visit in a browser. Riva presents it as a computer browser, not by its own name, because the story pages known to work are the ones Instagram gives to those.
 - It is usually one request, and at most three each time you share a story or try again. The page of one story already lists the others that profile has online, and Riva shows them so that you can choose. When Riva finds the story in another way, one of the three requests asks for that list. Riva downloads their small previews from Instagram's file servers, without your sign-in, and the files only of those you choose. If Instagram asks to wait or wants a check, Riva stops and does not use the sign-in for 15 minutes. It keeps the time when that ends with the settings.
 - Riva sends the three cookies that make the sign-in, and only to `https://www.instagram.com`. They never go to the servers that hold the photos and videos, to the people who make Riva or to anyone else. Riva does not copy them elsewhere, does not change them and never sees your password, which you type in the page of Instagram.
 - Riva does not save by itself stories of private profiles, or stories that Instagram marks for close friends or subscribers. When the public page does not say whether a profile is private, Riva asks with the sign-in and saves the story only if the answer says that it is not. You can open the others in the built-in browser and save the one on screen with a tap.
@@ -77,7 +77,7 @@ Open an [issue on GitHub](https://github.com/hoffo1987/Riva/issues). It is publi
 
 ## Italiano
 
-Vale per Riva 3.1.0. Se una versione successiva cambia qualcosa di ciò che è scritto qui, cambia anche questa pagina.
+Vale per Riva 3.2.0. Se una versione successiva cambia qualcosa di ciò che è scritto qui, cambia anche questa pagina.
 
 **In breve.** Riva non ha server, account, pubblicità, statistiche o segnalazioni automatiche degli errori. Chi la sviluppa non riceve nulla dal tuo telefono. Il telefono contatta il sito del post che hai chiesto, e nessun altro se non lo decidi tu.
 
@@ -111,7 +111,7 @@ Altri tre indirizzi vengono contattati solo se lo chiedi. L'aggiornamento di yt-
 Instagram mostra le storie solo a chi ha fatto l'accesso. Se non accedi mai dentro Riva, questa parte non ti riguarda.
 
 - Quando condividi una storia di Instagram, Riva prima la chiede senza account. Apre la pagina della storia e la pagina pubblica del profilo.
-- Se Instagram rifiuta, il profilo è pubblico, hai fatto l'accesso a Instagram nel browser integrato e hai detto di sì, Riva la chiede di nuovo con quell'accesso. Il tuo sì lo chiede una volta, prima della prima storia. Per Instagram questa richiesta arriva dal tuo account, come una visita in un browser. Riva la presenta come un browser da computer, non con il proprio nome, perché le pagine delle storie che si sa funzionare sono quelle che Instagram dà a quei browser.
+- Se Instagram rifiuta, il profilo è pubblico, hai fatto l'accesso a Instagram nel browser integrato e hai detto di sì, Riva la chiede di nuovo con quell'accesso. Il tuo sì lo chiede prima della prima storia, e di nuovo ogni volta che riaccendi l'interruttore in Preferenze. Per Instagram questa richiesta arriva dal tuo account, come una visita in un browser. Riva la presenta come un browser da computer, non con il proprio nome, perché le pagine delle storie che si sa funzionare sono quelle che Instagram dà a quei browser.
 - Di solito è una richiesta sola, e al massimo tre ogni volta che condividi una storia o riprovi. La pagina di una storia elenca già le altre che quel profilo ha online, e Riva te le mostra per farti scegliere. Quando trova la storia in un altro modo, una delle tre richieste chiede quell'elenco. Riva scarica le loro piccole anteprime dai server dei file di Instagram, senza il tuo accesso, e i file solo di quelle che scegli. Se Instagram chiede di aspettare o vuole una verifica, Riva si ferma e non usa l'accesso per 15 minuti. L'ora in cui finisce la pausa resta tra le preferenze.
 - Riva invia i tre cookie che formano l'accesso, e solo a `https://www.instagram.com`. Non vanno mai ai server che contengono foto e video, a chi sviluppa Riva o a qualcun altro. Riva non li copia altrove, non li modifica e non vede mai la tua password, che scrivi nella pagina di Instagram.
 - Riva non salva da sola le storie dei profili privati, o quelle che Instagram segna per gli amici più stretti o per gli abbonati. Quando la pagina pubblica non dice se un profilo è privato, Riva chiede la storia con l'accesso e la salva solo se la risposta dice che non lo è. Le altre puoi aprirle nel browser integrato e salvare con un tocco quella sullo schermo.

@@ -41,11 +41,11 @@ final class Doors {
         if (a.tab != 0) a.go(0);
         LinearLayout box = u.col();
         Sheet[] sheet = new Sheet[1];
-        u.add(box, u.button(R.string.paste_and_save, true, () -> {
+        u.add(box, u.button(R.string.paste, true, () -> {
             sheet[0].close();
             a.paste();
         }));
-        sheet[0] = a.sheet(a.getText(R.string.exp_paste), SharePanel.words(u, a.getText(R.string.exp_paste), a.getText(R.string.exp_paste_more),
+        sheet[0] = a.sheet(a.getText(R.string.exp_go_paste), SharePanel.words(u, a.getText(R.string.exp_go_paste), a.getText(R.string.exp_paste_more),
                 u.badge("paste", Forms.Kind.HELM, u.tint, u.onTint, 56), 56, 56), box, null);
         open = new WeakReference<>(sheet[0]);
     }

@@ -1,8 +1,8 @@
 <resources>
     <string name="archive_search">Cerca</string>
-    <string name="archive_search_more">Cerca per nome, sito, autore o didascalia</string>
+    <string name="archive_search_more">Cerca per nome, sito, autore o\u00A0didascalia</string>
     <string name="archive_clear">Cancella la ricerca</string>
-    <string name="archive_import">Aggiungi dal telefono</string>
+    <string name="archive_import">Importa dal telefono</string>
     <string name="archive_order">Vista e ordine</string>
     <string name="archive_everything">Tutti</string>
     <string name="archive_photos">Foto</string>
@@ -27,8 +27,7 @@
     <string name="archive_pick_part">Seleziona %s</string>
     <string name="archive_leave">Esci dalla selezione</string>
     <string name="archive_share">Condividi</string>
-    <string name="archive_like">Preferiti</string>
-    <string name="archive_unlike">Togli cuore</string>
+    <string name="archive_like">Preferito</string>
     <string name="archive_delete">Elimina</string>
     <plurals name="archive_deleted">
         <item quantity="one">%d file eliminato</item>
@@ -36,16 +35,16 @@
     </plurals>
     <string name="archive_undo">Annulla</string>
     <plurals name="archive_kept">
-        <item quantity="one">Android non permette a Riva di eliminare %d file. Toglilo dal gestore file del telefono.</item>
-        <item quantity="other">Android non permette a Riva di eliminare %d file. Toglili dal gestore file del telefono.</item>
+        <item quantity="one">Android non ha permesso a Riva di eliminare %d file. Eliminalo dal gestore file del telefono, in Download/\u2060Riva.</item>
+        <item quantity="other">Android non ha permesso a Riva di eliminare %d file. Eliminali dal gestore file del telefono, in Download/\u2060Riva.</item>
     </plurals>
-    <string name="archive_too_many">Puoi condividere fino a %d file per volta.</string>
-    <string name="archive_no_app">Su questo telefono non c’è un’app che riceve questi file.</string>
+    <string name="archive_too_many">Puoi condividere fino a %d file per\u00A0volta.</string>
+    <string name="archive_no_app">Su questo telefono non c’è un’app che riceve questi\u00A0file.</string>
     <string name="archive_mosaic">Mosaico</string>
     <string name="archive_list">Elenco</string>
     <string name="archive_newest">Dal più recente</string>
     <string name="archive_oldest">Dal meno recente</string>
-    <string name="archive_largest">Dal più pesante</string>
+    <string name="archive_largest">Dal più grande</string>
     <string name="archive_longest">Dal più lungo</string>
     <string name="archive_size_big">Oltre 100 MB</string>
     <string name="archive_size_middle">Da 10 a 100 MB</string>
@@ -53,14 +52,16 @@
     <string name="archive_time_long">Oltre 10 minuti</string>
     <string name="archive_time_middle">Da 1 a 10 minuti</string>
     <string name="archive_time_short">Meno di un minuto</string>
-    <string name="archive_empty">Ancora niente da vedere</string>
-    <string name="archive_empty_more">Condividi un post con Riva o incolla il suo link. Quello che salvi resta qui e in Download/Riva.</string>
+    <string name="archive_empty">Ancora niente di salvato</string>
+    <string name="archive_empty_more">Condividi un post con Riva o incolla il suo link. Quello che salvi resta qui e in Download/\u2060Riva.</string>
     <string name="archive_none">Nessun risultato</string>
-    <string name="archive_none_query">Nessun file corrisponde a “%s”.</string>
-    <string name="archive_none_filter">Nessun file passa i filtri che hai scelto.</string>
+    <string name="archive_none_query">Niente per “%s”</string>
+    <string name="archive_none_query_more">Riva cerca nel nome, nel sito, nell’autore e nella didascalia.</string>
+    <string name="archive_none_filter">Nessun file corrisponde ai filtri che hai\u00A0scelto.</string>
     <string name="archive_none_liked">Ancora nessun preferito</string>
-    <string name="archive_none_liked_more">Tieni premuto un file e tocca Preferiti. Lo ritrovi qui.</string>
+    <string name="archive_none_liked_more">Tieni premuto un file e tocca il cuore. Lo ritrovi\u00A0qui.</string>
     <string name="archive_reset">Mostra tutti i file</string>
+    <string name="archive_unfilter">Togli i filtri</string>
     <plurals name="archive_say_group">
         <item quantity="one">carosello, %d file</item>
         <item quantity="other">carosello, %d file</item>

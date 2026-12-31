@@ -2,6 +2,20 @@
 
 The number in brackets is the one Android compares. It ends with 0 for the universal APK, 1 for arm64-v8a and 2 for x86_64.
 
+## 3.2.0 (140, 141, 142)
+
+A new look for the whole app. Nothing it did before is gone.
+
+- New default color, Baia: the navy of the sea on quiet mist pages, with the orange of the sail only on what has just been saved. Iris, Laguna, Corallo and the colors of your phone are still in Settings. If you never chose a color you will see Baia after the update.
+- The bar at the bottom always shows the names of its three pages and keeps its place.
+- Photos and videos are larger in the archive, and its search and filters fold away while you scroll.
+- The viewer names its tools and keeps Delete apart from the others.
+- Settings have shorter texts and small previews of light and dark.
+- Every drawing has been redone by the same hand: the bay with its village, lighthouse and boat, the pictures of the guide and of the empty and error pages, the symbol of each site, the app icon and its shortcuts.
+- Changing color sends a wave over the page from where you touched.
+- File sizes are written the same way everywhere.
+- Larger text, narrow phones, landscape and right to left languages are handled better, and a screen reader meets the page title and the search before the pictures.
+
 ## 3.1.0 (130, 131, 132)
 
 The first public version.

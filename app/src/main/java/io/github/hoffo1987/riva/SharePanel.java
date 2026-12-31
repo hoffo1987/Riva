@@ -2,7 +2,6 @@ package io.github.hoffo1987.riva;
 
 import android.annotation.SuppressLint;
 import android.graphics.Bitmap;
-import android.text.format.Formatter;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
@@ -50,7 +49,7 @@ final class SharePanel extends LinearLayout {
         title.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
         u.pad(title, 0, 8, 0, 0);
         u.add(words, title);
-        detail = u.text("", 14.5f, false, u.muted);
+        detail = u.body("");
         u.pad(detail, 0, 6, 0, 0);
         u.add(words, detail);
         u.gap(head, 16);
@@ -67,18 +66,12 @@ final class SharePanel extends LinearLayout {
         LinearLayout row = u.row();
         u.pad(row, 2, 6, 2, 0);
         u.add(water, row);
-        figures = figure();
+        figures = u.one("", 14, false, u.muted);
+        figures.setTextAlignment(TEXT_ALIGNMENT_VIEW_START);
         u.flex(row, figures);
-        pace = figure();
+        pace = u.one("", 14, false, u.muted);
         u.gap(row, 12);
         u.add(row, pace, Ui.W, Ui.W);
-    }
-
-    private TextView figure() {
-        TextView t = u.one("", 14, false, u.muted);
-        // Digits of one width: the figures change many times a second.
-        t.setFontFeatureSettings("tnum");
-        return t;
     }
 
     Download download() { return shown; }
@@ -115,14 +108,14 @@ final class SharePanel extends LinearLayout {
     }
 
     /** Files from the phone have no author and no site: their count is below. */
-    private static CharSequence who(Download d) { return !d.author.isEmpty() ? "@" + d.author : "Import".equals(d.origin) ? "" : d.origin; }
+    private static CharSequence who(Download d) { return !d.author.isEmpty() ? Say.who(d.author) : "Import".equals(d.origin) ? "" : d.origin; }
 
     private void figures(Download d) {
         String start = "", end = "";
         if (d.state == Download.State.SAVING || d.state == Download.State.WAITING) {
             if (d.total > 1) start = u.a.getString(R.string.share_file, Math.min(d.total, d.position + 1), d.total);
-            else if (d.size > 0) start = u.a.getString(R.string.share_of, Math.round(100 * d.progress()), Formatter.formatShortFileSize(u.a, d.size));
-            if (d.speed > 0 && d.state == Download.State.SAVING) end = u.a.getString(R.string.share_speed, Formatter.formatShortFileSize(u.a, d.speed));
+            else if (d.size > 0) start = u.a.getString(R.string.share_of, Math.round(100 * d.progress()), Say.size(u.a, d.size));
+            if (d.speed > 0 && d.state == Download.State.SAVING) end = u.a.getString(R.string.share_speed, Say.size(u.a, d.speed));
         }
         figures.setText(start);
         pace.setText(end);
@@ -150,7 +143,7 @@ final class SharePanel extends LinearLayout {
         }
         if (!arriving) { slot.removeAllViews(); mark = null; }
         Download.Saved first = d.files.get(0);
-        photo = new Fold(u, 22) {
+        photo = new Fold(u, 20) {
             @Override public void setImageBitmap(Bitmap b) {
                 super.setImageBitmap(b);
                 if (b == null) return;
@@ -172,10 +165,10 @@ final class SharePanel extends LinearLayout {
     }
 
     private void count(int n) {
-        TextView t = u.text(String.valueOf(n), 12.5f, true, 0xffffffff);
+        TextView t = u.text(String.valueOf(n), 12, true, 0xffffffff);
         t.setGravity(Gravity.CENTER);
         t.setMinWidth(u.dp(24));
-        t.setBackground(u.shape(0xb3101022, 12));
+        t.setBackground(u.shape(0xb3060a14, 12));
         u.pad(t, 7, 3, 7, 3);
         FrameLayout.LayoutParams p = u.frame(Ui.W, Ui.W, Gravity.TOP | Gravity.END);
         p.setMargins(u.dp(6), u.dp(6), u.dp(6), 0);
@@ -217,13 +210,13 @@ final class SharePanel extends LinearLayout {
         if (shown == null || shown.files.isEmpty()) return;
         FrameLayout seal = new FrameLayout(u.a);
         seal.setBackground(new Forms.Fill(Forms.Kind.SHELL, u.low));
-        ImageView t = u.badge("tick", Forms.Kind.SHELL, u.sun, u.dark ? 0xff2a1408 : 0xffffffff, 30);
+        ImageView t = u.badge("tick", Forms.Kind.SHELL, u.sail, u.onSail, 30);
         seal.addView(t, u.frame(30, 30, Gravity.CENTER));
         FrameLayout.LayoutParams p = u.frame(37, 37, Gravity.BOTTOM | Gravity.START);
         p.setMarginStart(-u.dp(11));
         p.bottomMargin = -u.dp(9);
         slot.addView(seal, p);
-        u.fx.land(seal);
+        u.fx.seal(seal);
     }
 
     @Override protected void onDetachedFromWindow() {
@@ -281,7 +274,7 @@ final class SharePanel extends LinearLayout {
         u.pad(t, 0, 8, 0, 0);
         u.add(words, t);
         if (text != null && text.length() > 0) {
-            TextView b = u.text(text, 14.5f, false, u.muted);
+            TextView b = u.body(text);
             u.pad(b, 0, 6, 0, 0);
             u.add(words, b);
         }

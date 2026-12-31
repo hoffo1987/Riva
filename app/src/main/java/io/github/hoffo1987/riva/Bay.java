@@ -381,17 +381,21 @@ final class Bay extends View {
         }
     }
 
+    /** How far the water runs over the page, in dp. */
+    static final int SHORE = 44;
+
     /** Where the sea meets the page. Content rides on it and covers the bay while scrolling. */
     @SuppressLint("ViewConstructor")
     static final class Shore extends View {
+        /** Seconds between one wave and the next, how much of them it takes to run up, and how far it goes. */
+        private static final float TURN = 6.6f, RISE = .36f, RUN = 6.5f;
+        /** The lip of foam from the water to the page, the wet ground beyond it, and the line of the wave that comes after. */
+        private static final int LIP = 12, NEXT = 4;
         private final Ui u;
         private final BayInk ink = new BayInk();
-        private final int fill, foam;
+        private final int fill, foam, shade, damp;
         private final boolean dark;
         private float t = STILL, wind;
-        /** Across a wave: air, lace, foam, foam, water, and water down to the page. */
-        private static final float[] EDGE = {-5.5f, -1.9f, -.9f, .7f, 1.2f, 0}, FOAM = {0, .30f, 1, 1};
-        private static final int SHEETS = 3;
         private int columns;
         private float[] points;
         private int[] tints;
@@ -403,6 +407,9 @@ final class Bay extends View {
             this.fill = fill;
             dark = (fill >> 8 & 0xff) < 0x80;
             foam = dark ? 0xffc3cdfb : 0xffffffff;
+            // Wet ground keeps some of the color of the sea.
+            damp = Ui.mix(fill, dark ? 0xff8fa6e0 : 0xff2f5b84, dark ? .10f : .13f);
+            shade = Ui.mix(damp, dark ? 0xff000000 : 0xff1c3f66, dark ? .30f : .12f);
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         }
         void tick(float seconds, float gust) {
@@ -410,54 +417,81 @@ final class Bay extends View {
             wind += (Math.min(1.5f, Math.abs(gust)) - wind) * .08f;
             invalidate();
         }
-        @Override protected void onMeasure(int w, int h) { setMeasuredDimension(MeasureSpec.getSize(w), u.dp(34)); }
+        @Override protected void onMeasure(int w, int h) { setMeasuredDimension(MeasureSpec.getSize(w), u.dp(SHORE)); }
         @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
-            columns = Math.min(160, Math.round(w / u.density / 7)) + 1;
-            points = new float[SHEETS * EDGE.length * columns * 2];
+            columns = Math.min(240, Math.round(w / u.density / 3.2f)) + 1;
+            points = new float[(LIP + NEXT) * columns * 2];
             tints = new int[points.length];
-            order = new short[SHEETS * (EDGE.length - 1) * (columns - 1) * 6];
+            order = new short[(LIP + NEXT - 2) * (columns - 1) * 6];
             int n = 0;
-            for (int s = 0; s < SHEETS; s++) for (int r = 0; r < EDGE.length - 1; r++) for (int i = 0; i < columns - 1; i++) {
-                int at = (s * EDGE.length + r) * columns + i;
+            for (int r = 0; r < LIP + NEXT - 1; r++) for (int i = 0; i < columns - 1; i++) {
+                if (r == NEXT - 1) continue;
+                int at = r * columns + i;
                 order[n++] = (short) at; order[n++] = (short) (at + 1); order[n++] = (short) (at + columns);
                 order[n++] = (short) (at + 1); order[n++] = (short) (at + columns + 1); order[n++] = (short) (at + columns);
             }
         }
+        /** How far up the page the wave is: it runs up quickly and slides back slowly. */
+        private static float run(float turn) {
+            float f = turn - (float) Math.floor(turn);
+            if (f > RISE) return .5f + .5f * BayInk.sin(BayInk.PI * (.5f + (f - RISE) / (1 - RISE)));
+            f = 1 - f / RISE;
+            return 1 - f * f;
+        }
         @Override protected void onDraw(Canvas c) {
             if (columns < 2) return;
-            float w = getWidth() / u.density, h = getHeight() / u.density, high = 1 + .5f * wind;
+            float w = getWidth() / u.density, h = getHeight() / u.density, strong = dark ? .58f : .95f, high = 1 + .4f * wind;
+            int worn = Ui.mix(damp, fill, .25f);
+            float trace = dark ? .22f : 1.5f;
+            for (int i = 0; i < columns; i++) {
+                float x = w * i / (columns - 1);
+                // The coast has its own shape. The wave follows it with a crooked edge that never repeats.
+                float bay = 2.3f * BayInk.sin(x * .0171f + 1.2f) + 1.2f * BayInk.sin(x * .041f + .4f);
+                float torn = .95f * BayInk.sin(x * .067f + t * .19f) + .42f * BayInk.sin(x * .151f - t * .27f) + .10f * BayInk.sin(x * .37f + t * .4f);
+                float late = .11f * BayInk.sin(x * .0123f + 2) + .05f * BayInk.sin(x * .034f), up = run((t + 1.9f) / TURN - late);
+                float edge = 17.5f + bay + RUN * high * up + torn, wet = 17.5f + bay + RUN * 1.2f + 4.4f + .5f * torn;
+                float thick = 1.7f + .8f * BayInk.sin(x * .049f - t * .28f) + .4f * BayInk.sin(x * .23f + t * .43f) + .4f * (1 - up), lace = 2.4f + 1.1f * BayInk.sin(x * .21f + t * .37f);
+                // Behind it the next one is already coming, seen here and there.
+                float follow = run((t + 1.9f) / TURN - late + .42f), back = 3.4f + .8f * bay + 5.4f * follow + .8f * BayInk.sin(x * .071f - t * .3f) + .4f * torn;
+                float seen = strong * .62f * BayInk.clamp(.55f + .6f * BayInk.sin(x * .027f + t * .16f) + .25f * BayInk.sin(x * .11f - t * .3f));
+                put(0, i, x, back - 2.6f, foam, 0);
+                put(1, i, x, back - .4f, foam, seen);
+                put(2, i, x, back + .3f, foam, seen);
+                put(3, i, x, back + 1, foam, 0);
+                thick = Math.max(.9f, thick);
+                put(4, i, x, Math.max(0, edge - 17), foam, 0);
+                put(5, i, x, edge - thick - lace, foam, strong * .34f);
+                put(6, i, x, edge - thick, foam, strong * .80f);
+                put(7, i, x, edge - .8f * thick, foam, strong);
+                put(8, i, x, edge, foam, strong);
+                put(9, i, x, edge + .5f, shade, 1);
+                put(10, i, x, edge + 1.8f, damp, 1);
+                // The highest wave left a thread of foam where the ground is dry again.
+                wet = Math.max(edge + 3.4f, wet);
+                put(11, i, x, wet - 1, worn, 1);
+                put(12, i, x, wet, Ui.mix(worn, foam, trace * seen), 1);
+                put(13, i, x, wet + .7f, Ui.mix(fill, foam, trace * seen * .6f), 1);
+                put(14, i, x, wet + 2.6f, fill, 1);
+                put(15, i, x, h, fill, 1);
+            }
             c.save();
             c.scale(u.density, u.density);
-            // The last three waves run up the page one after the other. Only the nearest has its color, whole.
-            sheet(0, w, h, 9 + 2.4f * BayInk.sin(t * .62f), 3.6f * high, 210, t * .5f, .20f, .55f);
-            sheet(1, w, h, 15.5f + 2 * BayInk.sin(t * .62f - 1.1f), 4 * high, 164, 2 - t * .62f, .42f, .75f);
-            sheet(2, w, h, 23 + 1.2f * BayInk.sin(t * .62f - 2.2f), 4, 236, 4 + t * .8f, 1, 1);
             ink.fill(0xffffffff);
             c.drawVertices(Canvas.VertexMode.TRIANGLES, points.length, points, 0, null, 0, tints, 0, order, 0, order.length, ink.p);
-            // Bubbles that the water leaves behind.
-            for (int i = 0, many = Math.round(w / 9); i < many; i++) {
-                int row = (i % SHEETS * EDGE.length + 2) * columns, at = (int) (BayInk.seed(i) * (columns - 1)) + row;
-                float f = (t * (.10f + .08f * BayInk.seed(i + 9)) + BayInk.seed(i + 200)) % 1;
-                ink.fill(foam, (dark ? .24f : .66f) * BayInk.sin(BayInk.PI * f));
-                c.drawCircle(points[at * 2] + 6 * BayInk.seed(i + 50), points[at * 2 + 1] - 1.5f - 5.4f * f * BayInk.seed(i + 70), .45f + .85f * BayInk.seed(i + 30), ink.p);
+            // Bubbles that burst along the lip.
+            for (int i = 0, many = Math.round(w / 13); i < many; i++) {
+                float f = (t * (.12f + .08f * BayInk.seed(i + 9)) + BayInk.seed(i + 200)) % 1;
+                int at = (7 * columns + (int) (BayInk.seed(i) * (columns - 1))) * 2;
+                ink.fill(foam, (dark ? .30f : .70f) * BayInk.sin(BayInk.PI * f));
+                c.drawCircle(points[at] + 3 * BayInk.seed(i + 50), points[at + 1] - 1.6f - 4.6f * BayInk.seed(i + 70), .35f + .65f * BayInk.seed(i + 30) * f, ink.p);
             }
             c.restore();
         }
-        /** One wave as a mesh: a bend of paths this wide would cost more than the whole sea. */
-        private void sheet(int index, float w, float h, float y, float amp, float len, float shift, float body, float light) {
-            float strong = (dark ? .30f : .92f) * light * (.86f + .14f * BayInk.sin(t * .62f + y));
-            int row = index * EDGE.length * columns, skin = Ui.alpha(fill, body);
-            for (int r = 0; r < EDGE.length; r++) {
-                int tint = r > 3 ? skin : Ui.alpha(foam, strong * FOAM[r]);
-                for (int i = 0; i < columns; i++) {
-                    float x = w * i / (columns - 1);
-                    int at = (row + r * columns + i) * 2;
-                    points[at] = x;
-                    points[at + 1] = r == EDGE.length - 1 ? h : r > 0 ? points[at - (r * columns) * 2 + 1] - EDGE[0] + EDGE[r] :
-                            EDGE[0] + y + amp * (BayInk.sin(x / len * 6.283f + shift) + .32f * BayInk.sin(x / len * 14.77f - shift * 1.3f));
-                    tints[row + r * columns + i] = tint;
-                }
-            }
+        private void put(int row, int column, float x, float y, int color, float alpha) {
+            int at = row * columns + column;
+            points[at * 2] = x;
+            points[at * 2 + 1] = y;
+            tints[at] = alpha == 1 ? color : Ui.alpha(color, alpha);
         }
     }
 }

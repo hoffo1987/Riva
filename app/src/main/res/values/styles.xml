@@ -18,9 +18,9 @@
         <item name="android:windowAnimationStyle">@null</item>
         <item name="android:backgroundDimEnabled">false</item>
     </style>
-    <!-- Seen for an instant at launch. Close to the page color of the default palette. -->
-    <color name="background">#EAEAF7</color>
+    <!-- Seen for an instant at launch. The page color of the default palette. -->
+    <color name="background">#EBEEF2</color>
     <!-- Cursor and handles of the text fields. -->
-    <color name="accent">#5953D3</color>
+    <color name="accent">#254683</color>
     <bool name="light_bars">true</bool>
 </resources>

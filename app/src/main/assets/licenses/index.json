@@ -1,5 +1,5 @@
 [
-  {"name": "Riva", "version": "3.1.0", "licence": "GPL-3.0-or-later", "file": "licenses/riva.txt", "url": "https://github.com/hoffo1987/Riva"},
+  {"name": "Riva", "version": "3.2.0", "licence": "GPL-3.0-or-later", "file": "licenses/riva.txt", "url": "https://github.com/hoffo1987/Riva"},
   {"name": "yt-dlp", "version": "2026.12.12", "licence": "Unlicense", "file": "yt-dlp-LICENSE.txt", "url": "https://github.com/yt-dlp/yt-dlp"},
   {"name": "Python", "version": "3.12.15", "licence": "PSF-2.0", "file": "licenses/python.txt", "url": "https://docs.python.org/3.12/license.html"},
   {"name": "Software incorporated in Python, with libmpdec 2.5.1", "version": "3.12.15", "licence": "Several", "file": "licenses/python-third-party.txt", "url": "https://docs.python.org/3.12/license.html"},
@@ -36,5 +36,5 @@
   {"name": "Kotlin standard library", "version": "2.2.10", "licence": "Apache-2.0 and others", "file": "licenses/kotlin.txt", "url": "https://github.com/JetBrains/kotlin"},
   {"name": "kotlinx.coroutines", "version": "1.6.4", "licence": "Apache-2.0", "file": "licenses/coroutines.txt", "url": "https://github.com/Kotlin/kotlinx.coroutines"},
   {"name": "JetBrains annotations", "version": "13.0", "licence": "Apache-2.0", "file": "licenses/kotlin.txt", "url": "https://github.com/JetBrains/java-annotations"},
-  {"name": "DM Sans", "version": "4.004", "licence": "OFL-1.1", "file": "OFL.txt", "url": "https://github.com/googlefonts/dm-fonts"}
+  {"name": "DM Sans", "version": "4.004, Modified Version with a 600 weight made from 400 and 700", "licence": "OFL-1.1", "file": "OFL.txt", "url": "https://github.com/googlefonts/dm-fonts"}
 ]

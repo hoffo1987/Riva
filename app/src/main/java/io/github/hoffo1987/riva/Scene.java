@@ -86,14 +86,13 @@ class Scene extends View {
         this.u = u;
         this.vista = vista;
         this.round = round;
-        radius = u.dp(28);
+        radius = u.dp(round > 0 ? round / 2f : 28);
         story = vista.story();
         if (story > 0) seconds = u.fx.enabled() ? 0 : story;
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         setOutlineProvider(new ViewOutlineProvider() {
             @Override public void getOutline(View v, Outline o) {
-                if (round > 0) o.setOval(0, 0, v.getWidth(), v.getHeight());
-                else o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), radius);
+                o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), radius);
             }
         });
         setClipToOutline(true);
@@ -179,6 +178,13 @@ class Scene extends View {
             u.add(box, words);
         }
         return box;
+    }
+
+    /** In a list it has the outline of the pictures it stands among. */
+    Scene corner(int dp) {
+        radius = u.dp(dp);
+        invalidateOutline();
+        return this;
     }
 
     /** Different corners at the top and at the bottom, for a scene that is part of a group. */

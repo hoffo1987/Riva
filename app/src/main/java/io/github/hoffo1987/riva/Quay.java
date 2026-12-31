@@ -6,34 +6,47 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.drawable.GradientDrawable;
 import android.os.SystemClock;
+import android.text.TextPaint;
 import android.widget.ImageView;
 
 /**
- * The paste button. While something is arriving it turns round and fills with water up to what has arrived,
- * then a tick is drawn on a warm light and the button is itself again. It can be tapped all along.
+ * The paste button, the one block in the full accent. While something is arriving it turns round and fills with water
+ * up to what has arrived, then a tick is drawn on the orange of the sail and the button is itself again. It can be tapped all along.
  */
 @SuppressLint("ViewConstructor")
 final class Quay extends ImageView {
-    private static final int SQUARE = 22, STAY = 1000;
+    /** Corners in dp, at rest and at work. */
+    static final int SQUARE = 20;
+    private static final int BUSY = 28, STAY = 1000;
     private final Ui u;
     private final GradientDrawable back;
     private final RivaIcon paste, tick;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path water = new Path();
     private final Surf surf;
-    private final int empty, foam, warm;
+    private final int empty, foam;
+    private final String name;
+    private final TextPaint pen;
+    /** How far the drawing stands above the middle, and the word below it. */
+    private final float rise, base;
     private final Swell work, level, won, calm;
     private float progress = -1, t;
     private long last;
     private final Runnable over = this::over;
 
-    Quay(Ui u) {
+    /** name is null where the names of the tabs are hidden too. icon and gap are those of a tab, in dp. */
+    Quay(Ui u, String name, int icon, int gap) {
         super(u.a);
         this.u = u;
+        this.name = name;
         back = u.shape(u.accent, SQUARE);
-        paste = new RivaIcon("paste", u.onAccent, u.dp(26));
-        warm = u.dark ? 0xff2a1408 : 0xffffffff;
-        tick = new RivaIcon("tick", warm, u.dp(30));
+        paste = new RivaIcon("paste", u.onAccent, u.dp(name == null ? 26 : icon));
+        tick = new RivaIcon("tick", u.onSail, u.dp(30));
+        pen = new TextPaint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
+        pen.setTypeface(u.heavy);
+        pen.setTextSize(Dock.type(u));
+        pen.setTextAlign(Paint.Align.CENTER);
+        pen.setColor(u.onAccent);
         surf = new Surf(u.dp(34), u.dp(30));
         empty = Ui.mix(u.accent, u.dark ? 0xffffffff : 0xff10143a, u.dark ? .5f : .42f);
         foam = Ui.mix(u.accent, 0xffffffff, u.dark ? .85f : .7f);
@@ -47,6 +60,9 @@ final class Quay extends ImageView {
         setScaleType(ScaleType.CENTER);
         setBackground(back);
         setClipToOutline(true);
+        // The drawing goes up by half of what the word below it takes.
+        rise = name == null ? 0 : (u.dp(gap) + pen.descent() - pen.ascent()) / 2;
+        base = u.dp(icon) / 2f - rise + u.dp(gap) - pen.ascent();
     }
 
     /** progress is -1 while nothing can be measured. */
@@ -78,7 +94,7 @@ final class Quay extends ImageView {
 
     private void round() {
         float w = Math.max(0, Math.min(1, work.value));
-        back.setCornerRadius(u.density * (SQUARE + (30 - SQUARE) * w));
+        back.setCornerRadius(u.density * (SQUARE + (BUSY - SQUARE) * w));
         invalidateOutline();
         invalidate();
     }
@@ -102,12 +118,17 @@ final class Quay extends ImageView {
             // Its picture belongs to this view: setting it asks for another frame, so only when it changes.
             int seen = Math.round(255 * Math.max(0, 1 - 1.6f * light));
             if (paste.getAlpha() != seen) paste.setAlpha(seen);
+            c.translate(0, -rise);
             super.onDraw(c);
+            if (name != null) {
+                pen.setAlpha(seen);
+                c.drawText(name, w / 2, h / 2 + rise + base, pen);
+            }
             c.restoreToCount(save);
         }
         if (light > .004f) {
             p.setStyle(Paint.Style.FILL);
-            p.setColor(Ui.alpha(u.sun, Math.min(1, light * 2.4f)));
+            p.setColor(Ui.alpha(u.sail, Math.min(1, light * 2.4f)));
             c.drawCircle(w / 2, h / 2, w * .72f * Math.min(1.1f, light), p);
             int save = c.save();
             c.translate(w / 2 - tick.getIntrinsicWidth() / 2f, h / 2 - tick.getIntrinsicHeight() / 2f);

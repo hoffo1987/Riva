@@ -397,9 +397,10 @@ public final class ShareActivity extends Activity implements Engine.Watcher {
                 break;
             case FAILED:
                 quiet = ui.plain(R.string.share_close, leave);
-                act = wayOut(d);
+                act = lost(d) ? null : wayOut(d);
                 if (act == null) {
-                    quiet = null;
+                    // What Riva has just said is not there cannot be the main thing to open. Whoever doubts it can look.
+                    quiet = lost(d) && d.page != null ? ui.plain(R.string.share_check, () -> go(post(d.page))) : null;
                     act = ui.button(R.string.share_close, false, leave);
                 }
                 break;
@@ -418,6 +419,10 @@ public final class ShareActivity extends Activity implements Engine.Watcher {
         SharePanel.foot(ui, foot, quiet, act);
     }
 
+    /** The post was removed, or it is no longer the one of the link. */
+    private static boolean lost(Download d) {
+        return !d.need.browser() && (d.problem == Download.Problem.GONE || d.problem == Download.Problem.CHANGED);
+    }
     /** One thing that can help. Null when the only answer is to wait. */
     private TextView wayOut(Download d) {
         if (d.need.browser()) return ui.button(R.string.story_open, true, () -> go(new Intent(this, MainActivity.class)
@@ -425,7 +430,7 @@ public final class ShareActivity extends Activity implements Engine.Watcher {
         switch (d.problem) {
             case WAIT: return null;
             case STORAGE: return ui.button(R.string.share_space, true, () -> go(new Intent(StorageManager.ACTION_MANAGE_STORAGE)));
-            case LOGIN: case PRIVATE: case GONE: case RIGHTS: case CHANGED: case UNSUPPORTED:
+            case LOGIN: case PRIVATE: case RIGHTS: case UNSUPPORTED:
                 return d.page == null ? null : ui.button(R.string.share_post, true, () -> go(post(d.page)));
             default: return ui.button(R.string.retry, true, this::retry);
         }
@@ -487,7 +492,8 @@ public final class ShareActivity extends Activity implements Engine.Watcher {
     // Leaving
 
     private void clock(Download d) {
-        clock(d.state == Download.State.LOOKING ? SLOW : d.patient() ? SLOW : d.state == Download.State.WAITING ? READ : d.state == Download.State.DONE ? DONE : d.state.active() ? STAY : 0);
+        // One that waits has a reason to give, and it takes a while to read.
+        clock(d.state == Download.State.LOOKING || d.state == Download.State.WAITING || d.patient() ? SLOW : d.state == Download.State.DONE ? DONE : d.state.active() ? STAY : 0);
     }
     private void clock(int wait) {
         stay();
@@ -531,38 +537,38 @@ public final class ShareActivity extends Activity implements Engine.Watcher {
         overridePendingTransition(0, 0);
     }
 
-    /** The button that leaves by itself: the water runs along it, and withdraws when the panel is touched. */
+    /** The button that leaves by itself: its water goes down, and comes back when the panel is touched. Sideways, or going up,
+     * it would be taken for the download, which fills the sea above it. */
     private final class Ebb extends Drawable {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path shape = new Path(), front = new Path();
-        private float level;
+        private float level = 1;
         private long last;
 
         @Override public void draw(Canvas c) {
             Rect b = getBounds();
-            p.setColor(ui.tint);
-            c.drawPath(shape, p);
             long now = SystemClock.uptimeMillis();
-            float goal = deadline == 0 || !ui.fx.enabled() ? 0 : Math.max(0, Math.min(1, 1 - (deadline - now) / (float) STAY));
+            float goal = deadline == 0 || !ui.fx.enabled() ? 1 : Math.max(0, Math.min(1, (deadline - now) / (float) STAY));
             float dt = last == 0 || now - last > 100 ? .016f : (now - last) * .001f;
             last = now;
-            level = goal >= level ? goal : Math.max(goal, level - dt * 5);
-            if (level > 0) {
+            boolean rising = goal > level;
+            level = rising ? Math.min(goal, level + dt * 5) : goal;
+            p.setColor(level < 1 ? Ui.mix(ui.tint, ui.low, .6f) : ui.tint);
+            c.drawPath(shape, p);
+            if (level > 0 && level < 1) {
                 c.save();
                 c.clipPath(shape);
-                boolean rtl = getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
-                float d = ui.density, x = b.width() * level, crest = 2.4f * d * Math.min(1, 4 * level * (1.02f - level));
+                float d = ui.density, y = b.bottom - b.height() * level, crest = 2 * d * Math.min(1, 4 * level * (1.02f - level));
                 front.rewind();
-                front.moveTo(-d, b.top);
-                for (float y = b.top; y <= b.bottom + 4 * d; y += 4 * d)
-                    front.lineTo(x + crest * (float) Math.sin(y / (26 * d) * 2 * Math.PI + now * .0045), y);
-                front.lineTo(-d, b.bottom + 4 * d);
-                if (rtl) c.scale(-1, 1, b.exactCenterX(), 0); else c.translate(b.left, 0);
-                p.setColor(Ui.mix(ui.tint, ui.accent, ui.dark ? .2f : .17f));
+                front.moveTo(b.left, b.bottom);
+                for (float x = b.left; x <= b.right + 4 * d; x += 4 * d)
+                    front.lineTo(x, y + crest * (float) Math.sin(x / (64 * d) * 2 * Math.PI + now * .0045));
+                front.lineTo(b.right + 4 * d, b.bottom);
+                p.setColor(ui.tint);
                 c.drawPath(front, p);
                 c.restore();
             }
-            if (deadline > 0 && ui.fx.enabled() || level > 0) invalidateSelf();
+            if (deadline > 0 && ui.fx.enabled() || rising) invalidateSelf();
         }
         @Override protected void onBoundsChange(Rect b) {
             shape.rewind();

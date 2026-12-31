@@ -6,17 +6,19 @@ import android.view.ViewTreeObserver;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Rows of a column that make room for each other. What the layout moves starts from where it was and goes there on a spring. */
+/** Rows of a column that make room for each other. What the layout moves starts from where it was and goes there on a
+ * spring, and what is new comes in when the others have made room. */
 final class Wake {
     private Wake() {}
 
     /** Call it before adding, removing or hiding rows of this column. Once for every frame is enough, more do no harm. */
     static void ease(Ui u, ViewGroup column) {
         if (!u.fx.enabled() || !column.isLaidOut() || !column.isShown() || column.getTag(R.id.flowing) != null) return;
-        Map<View, Float> was = new HashMap<>();
+        // For each one its place in the layout, and where it is seen.
+        Map<View, float[]> was = new HashMap<>();
         for (int i = 0; i < column.getChildCount(); i++) {
             View v = column.getChildAt(i);
-            if (v.getVisibility() == View.VISIBLE && v.getHeight() > 0) was.put(v, v.getTop() + v.getTranslationY());
+            if (v.getVisibility() == View.VISIBLE && v.getHeight() > 0) was.put(v, new float[]{v.getTop(), v.getTop() + v.getTranslationY()});
         }
         // The column is already as short as it will be: what still has to get there is drawn outside of it.
         if (column.getParent() instanceof ViewGroup) ((ViewGroup) column.getParent()).setClipChildren(false);
@@ -32,9 +34,14 @@ final class Wake {
                 if (gone) return true;
                 for (int i = 0; i < column.getChildCount(); i++) {
                     View v = column.getChildAt(i);
-                    Float y = was.get(v);
-                    if (y == null || v.getVisibility() != View.VISIBLE || Math.abs(y - v.getTop()) < 1) continue;
-                    spring(u, v, y - v.getTop());
+                    float[] y = was.get(v);
+                    if (v.getVisibility() != View.VISIBLE || v.getHeight() == 0) continue;
+                    if (y == null) {
+                        v.setAlpha(0);
+                        u.fx.move(v, Motion.SOFT).setStartDelay(70).alpha(1).start();
+                        spring(u, v, u.dp(16));
+                    } else if (y[0] != v.getTop()) spring(u, v, y[1] - v.getTop());
+                    // The others keep their place, and the movement they may still have.
                 }
                 return true;
             }
@@ -43,9 +50,6 @@ final class Wake {
     private static void spring(Ui u, View v, float from) {
         Swell s = (Swell) v.getTag(R.id.flow);
         if (s == null) v.setTag(R.id.flow, s = new Swell(u.fx, 0, .8, 380, .5f, v::setTranslationY));
-        // It was still arriving by itself: from here on the spring brings it.
-        v.animate().cancel();
-        v.setAlpha(1);
         float speed = s.running() ? s.velocity : 0;
         s.jump(from);
         s.to(0, speed, null);

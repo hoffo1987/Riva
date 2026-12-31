@@ -8,6 +8,7 @@ import android.content.ClipDescription;
 import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.graphics.Insets;
 import android.graphics.Rect;
@@ -16,14 +17,14 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.provider.MediaStore;
 import android.database.ContentObserver;
 import android.text.format.DateUtils;
-import android.view.Gravity;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.view.accessibility.AccessibilityManager;
 import android.view.textclassifier.TextClassifier;
 import android.widget.FrameLayout;
 import java.util.ArrayList;
@@ -55,6 +56,8 @@ public final class MainActivity extends Activity implements Dock.Host, Engine.Wa
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final Screen[] screens = new Screen[3];
     private final List<Sheet> sheets = new ArrayList<>();
+    /** Pages and dock of one theme. After a change the old one stays over the new one until it has gone. */
+    private Wash world;
     private FrameLayout pages;
     private List<Download> downloads = new ArrayList<>();
     private Engine engine;
@@ -66,6 +69,8 @@ public final class MainActivity extends Activity implements Dock.Host, Engine.Wa
     /** Last sent to the pages with insets(). */
     private final Rect room = new Rect();
     private final Runnable others = this::others;
+    /** When a finger last left the screen: a change of color starts from there. */
+    private long tapped;
     /** The page can be pushed aside to see Home under it before deciding. */
     private final Back.Step home = new Back.Step() {
         @Override public void back() { go(0); }
@@ -88,6 +93,7 @@ public final class MainActivity extends Activity implements Dock.Host, Engine.Wa
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        shape = new Configuration(getResources().getConfiguration());
         back = new Back(this);
         library = new Library(this);
         engine = Engine.get(this);
@@ -97,7 +103,6 @@ public final class MainActivity extends Activity implements Dock.Host, Engine.Wa
         if (Build.VERSION.SDK_INT >= 29) getWindow().setNavigationBarContrastEnforced(false);
         root = new FrameLayout(this);
         root.setOnApplyWindowInsetsListener((v, i) -> { insets(i); return i; });
-        root.getViewTreeObserver().addOnScrollChangedListener(this::scrolled);
         setContentView(root);
         if (state != null) {
             tab = state.getInt("tab");
@@ -124,8 +129,10 @@ public final class MainActivity extends Activity implements Dock.Host, Engine.Wa
         if (Build.VERSION.SDK_INT >= 31) getSplashScreen().setSplashScreenTheme(ui.motion ? android.content.res.Resources.ID_NULL : R.style.Riva_Still);
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(ui.bg));
         root.setBackgroundColor(ui.bg);
+        world = new Wash(ui);
+        root.addView(world, 0, new FrameLayout.LayoutParams(Ui.M, Ui.M));
         pages = new FrameLayout(this);
-        root.addView(pages, 0, new FrameLayout.LayoutParams(Ui.M, Ui.M));
+        world.addView(pages, Ui.M, Ui.M);
         screens[0] = new Home(this);
         screens[1] = new Archive(this);
         screens[2] = new Settings(this);
@@ -142,8 +149,7 @@ public final class MainActivity extends Activity implements Dock.Host, Engine.Wa
         card = new Swell(ui.fx, 0, .86, 420, .003f, v -> { if (held >= 0) seat(held); });
         page(tab);
         dock = new Dock(ui, this);
-        root.addView(dock, 1, ui.frame(dock.upright() ? Ui.W : Ui.M, dock.upright() ? Ui.M : Ui.W,
-                dock.upright() ? Gravity.START : Gravity.BOTTOM));
+        world.addView(dock, dock.seat());
         dock.select(tab, false);
         paint();
         spread();
@@ -160,6 +166,8 @@ public final class MainActivity extends Activity implements Dock.Host, Engine.Wa
         v.setVisibility(i == tab ? View.VISIBLE : View.GONE);
         // Without the bay nothing on a page lies over anything that matters: it can fade without a second screen to draw on.
         if (i > 0) v.forceHasOverlappingRendering(false);
+        // It gets its insets before it is in the window, when a view does not know yet which way it reads.
+        v.setLayoutDirection(rtl() ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         pages.addView(v, Ui.M, Ui.M);
         if (later != null) s.restore(later);
         s.insets(room);
@@ -184,23 +192,34 @@ public final class MainActivity extends Activity implements Dock.Host, Engine.Wa
         main.postDelayed(() -> { if (v.getVisibility() == View.INVISIBLE) v.setVisibility(View.GONE); }, 400);
     }
 
-    /** After a change of palette, theme, motion or language. The old page fades over the new one. */
+    /** After a change of palette, theme, motion or language. The old pages go away over the new ones. */
     void rebuild() {
         Bundle state = new Bundle();
         onSaveInstanceState(state);
-        View oldPages = pages, oldDock = dock;
+        Wash old = world;
+        Ui was = ui;
         for (Sheet s : new ArrayList<>(sheets)) s.drop();
-        make(state);
-        reach();
-        // The new screens went underneath.
-        if (ui.fx.enabled() && oldPages.isLaidOut()) {
-            root.removeView(oldDock);
-            ui.fx.move(oldPages, Motion.EFFECT).setDuration(260).alpha(0)
-                    .setListener(ui.fx.once(oldPages, () -> root.removeView(oldPages))).start();
-        } else {
-            root.removeView(oldPages);
-            root.removeView(oldDock);
+        // One that is only fading looks like the one under it. One that is still opening goes on: nothing jumps.
+        for (int i = root.getChildCount() - 1, open = 0; i >= 0; i--) if (root.getChildAt(i) instanceof Wash) {
+            Wash w = (Wash) root.getChildAt(i);
+            if (w != old && (w.fading() || ++open > 1)) w.end();
         }
+        make(state);
+        ui.fx.fingerX = was.fx.fingerX;
+        ui.fx.fingerY = was.fx.fingerY;
+        AccessibilityManager m = getSystemService(AccessibilityManager.class);
+        boolean seen = ui.fx.enabled() && old.isLaidOut(), touched = SystemClock.uptimeMillis() - tapped < 1600 && !m.isTouchExplorationEnabled() && !covered();
+        if (!seen) root.removeView(old);
+        else if (touched && (was.dark != ui.dark || was.palette != ui.palette)) {
+            // The clock is read on the old page until the water has passed it. The other pages are built after.
+            if (was.dark != ui.dark) light(!was.dark);
+            main.removeCallbacks(others);
+            old.open(ui, was.bg, was.fx.fingerX, was.fx.fingerY, bars.top / 2f, () -> { if (!dead && viewer == null) paint(); }, () -> {
+                main.removeCallbacks(others);
+                main.postDelayed(others, 80);
+            });
+        } else old.fade(was.bg);
+        reach();
     }
 
     private void paint() {
@@ -245,9 +264,10 @@ public final class MainActivity extends Activity implements Dock.Host, Engine.Wa
         if (dock == null) return;
         dock.insets(bars);
         Rect page = new Rect(bars);
-        if (dock.upright()) page.left += dock.reach();
-        else if (keyboard == 0) page.bottom += dock.reach();
-        else page.bottom = keyboard;
+        // The dock stands where reading starts, and a Rect knows only left and right.
+        if (dock.upright()) { if (rtl()) page.right += dock.reach(); else page.left += dock.reach(); }
+        else page.bottom += dock.reach();
+        if (keyboard > 0) page.bottom = keyboard;
         room.set(page);
         for (Screen s : screens) if (s.view != null) s.insets(page);
         Rect sheet = new Rect(bars);
@@ -255,8 +275,15 @@ public final class MainActivity extends Activity implements Dock.Host, Engine.Wa
         for (Sheet s : sheets) s.insets(sheet);
     }
 
+    boolean rtl() { return getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL; }
+
+    private Configuration shape;
     @Override public void onConfigurationChanged(Configuration c) {
         super.onConfigurationChanged(c);
+        int what = shape == null ? ~0 : shape.diff(c);
+        shape = new Configuration(c);
+        // Choosing a theme here makes Android announce it too, a moment later: by then the pages already have it.
+        if (what == ActivityInfo.CONFIG_UI_MODE && new Ui(this).dark == ui.dark) return;
         rebuild();
     }
     @Override protected void onSaveInstanceState(Bundle out) {
@@ -285,6 +312,7 @@ public final class MainActivity extends Activity implements Dock.Host, Engine.Wa
     @Override protected void onStop() {
         engine.foreground(false);
         ((Home) screens[0]).calm();
+        for (int i = root.getChildCount() - 1; i >= 0; i--) if (root.getChildAt(i) != world && root.getChildAt(i) instanceof Wash) ((Wash) root.getChildAt(i)).end();
         super.onStop();
     }
     @Override public void onWindowFocusChanged(boolean focused) {
@@ -293,6 +321,7 @@ public final class MainActivity extends Activity implements Dock.Host, Engine.Wa
     }
     @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) {
         ui.fx.finger(e);
+        if (e.getActionMasked() == android.view.MotionEvent.ACTION_UP) tapped = SystemClock.uptimeMillis();
         return super.dispatchTouchEvent(e);
     }
     /** Up to Android 12. Later the system asks Back itself. */
@@ -446,26 +475,6 @@ public final class MainActivity extends Activity implements Dock.Host, Engine.Wa
         if (was != tab && !stand[was].running()) v.setVisibility(View.GONE);
     }
 
-    /** What the pages have scrolled since the last time, for the dock. */
-    private int read, reader = -1;
-    private void scrolled() {
-        View v = screens[tab] == null || screens[tab].view == null ? null : scroller(screens[tab].view);
-        if (v == null) return;
-        int y = v instanceof ArchiveGrid ? ((ArchiveGrid) v).computeVerticalScrollOffset() : v.getScrollY(), dy = reader == tab ? y - read : 0;
-        reader = tab;
-        read = y;
-        dock.scrolled(dy, y <= 0 || !v.canScrollVertically(1));
-    }
-    private static View scroller(View v) {
-        if (v.getVisibility() != View.VISIBLE) return null;
-        if (v instanceof android.widget.ScrollView || v instanceof ArchiveGrid) return v;
-        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) {
-            View found = scroller(((ViewGroup) v).getChildAt(i));
-            if (found != null) return found;
-        }
-        return null;
-    }
-
     /** A viewer or a browser hides the pages. Panels do not count: the dock stays under them. */
     boolean covered() {
         for (int i = 0; i < root.getChildCount(); i++) if (root.getChildAt(i) instanceof Cover && !((Cover) root.getChildAt(i)).leaving()) return true;
@@ -513,7 +522,7 @@ public final class MainActivity extends Activity implements Dock.Host, Engine.Wa
         boolean free = true;
         for (int i = root.getChildCount() - 1; i >= 0; i--) {
             View v = root.getChildAt(i);
-            Guide.reach(v, free);
+            Guide.reach(v, free && !(v instanceof Wash && v != world));
             // What is leaving hides nothing: a panel that opens meanwhile would take note of it, and put it back at the end.
             if (v instanceof Cover ? !((Cover) v).leaving() : v instanceof Sheet && ((Sheet) v).open()) free = false;
         }
@@ -535,7 +544,7 @@ public final class MainActivity extends Activity implements Dock.Host, Engine.Wa
         return s[0];
     }
     void snack(CharSequence text, CharSequence action, Runnable act, Runnable expired) {
-        Snack.show(ui, root, text, action, act, expired, bars.bottom + (dock.getVisibility() == View.VISIBLE && !dock.upright() ? dock.reach() : ui.dp(16)));
+        Snack.show(ui, root, text, action, act, expired, bars.bottom + dock.over());
     }
     void snack(int text) { snack(getText(text), null, null, null); }
 
@@ -578,14 +587,17 @@ public final class MainActivity extends Activity implements Dock.Host, Engine.Wa
         int count = 0;
         float sum = 0;
         boolean known = true, moving = false;
+        CharSequence reason = null;
         for (Download d : downloads) if (d.state.active()) {
             count++;
             float p = d.progress();
             known &= p >= 0;
             sum += Math.max(0, p);
             moving |= d.state != Download.State.WAITING;
+            if (reason == null) reason = getText(d.problem == Download.Problem.METERED ? R.string.motore_wifi_title : d.problem == Download.Problem.WAIT
+                    ? R.string.motore_rest : d.problem == Download.Problem.INTERRUPTED ? R.string.engine_paused : R.string.engine_waiting);
         }
-        dock.arriving(count, count > 0 && known ? sum / count : -1, tab != 0, moving);
+        dock.arriving(count, count > 0 && known ? sum / count : -1, tab != 0, moving, moving || count == 0 ? null : reason);
     }
 
     Home home() { return (Home) screens[0]; }

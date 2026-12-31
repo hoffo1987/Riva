@@ -3,6 +3,10 @@ package io.github.hoffo1987.riva;
 import android.content.Context;
 import android.text.format.Formatter;
 
+import java.text.NumberFormat;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
 /** One wording for screens and notifications. */
 final class Say {
     private Say() {}
@@ -41,7 +45,7 @@ final class Say {
     /** Progress figures, or the reason and the way out when something failed. Can be empty. */
     static String detail(Context c, Download d) {
         switch (d.state) {
-            case QUEUED: case LOOKING: return d.author;
+            case QUEUED: case LOOKING: return who(d);
             case CHOOSE:
                 if (d.silent) return c.getString(R.string.engine_silent_detail);
                 if (d.position < d.total) return c.getResources().getQuantityString(R.plurals.engine_some, d.position, d.position, d.total);
@@ -57,12 +61,42 @@ final class Say {
                 if (d.reduced) return c.getString(R.string.engine_reduced);
                 long bytes = 0;
                 for (Download.Saved file : d.files) bytes += file.bytes;
-                if (bytes == 0) return d.author;
-                return d.author.isEmpty() ? size(c, bytes) : c.getString(R.string.engine_pair, d.author, size(c, bytes));
+                if (bytes == 0) return who(d);
+                return d.author.isEmpty() ? size(c, bytes) : c.getString(R.string.engine_pair, who(d), size(c, bytes));
             case CANCELED:
                 return d.files.isEmpty() ? "" : c.getResources().getQuantityString(R.plurals.engine_kept, d.files.size(), d.files.size());
             default: return c.getString(remedy(d));
         }
+    }
+
+    private static String who(Download d) { return d.author.isEmpty() ? "" : who(d.author); }
+    /** LinkedIn and Twitch give the name of a person or a company, and a name with spaces is not an account to write with the at sign. */
+    static String who(String author) { return author.contains(" ") ? author : "@" + author; }
+
+    /** The second line of a row inside the app: what detail says, and always where the post comes from. Two requests that wait
+     * for the same thing can be told apart. Not for a notification, which stays without the site. brief: the reason is a tap away. */
+    static String row(Context c, Download d, boolean brief) {
+        String from = d.local() || d.origin.isEmpty() ? "" : c.getString(R.string.brief_from, d.origin), detail = detail(c, d);
+        switch (d.state) {
+            case CHOOSE:
+                if (d.silent) break;
+                return from.isEmpty() ? detail : c.getString(R.string.engine_pair, d.author.isEmpty() ? from : who(d), detail);
+            case KNOWN:
+                if (brief) detail = c.getString(R.string.brief_known);
+                break;
+            case WAITING: break;
+            case FAILED:
+                if (!brief) break;
+                detail = c.getString(R.string.brief_more);
+                if (d.local()) return c.getString(R.string.archive_phone) + ". " + detail;
+                break;
+            case DONE:
+                // Without an author the name of the site takes its place.
+                return !d.author.isEmpty() || from.isEmpty() || d.marked || d.fit != 0 || d.reduced ? detail
+                        : detail.isEmpty() ? from : c.getString(R.string.engine_pair, from, detail);
+            default: return detail.isEmpty() ? from : detail;
+        }
+        return from.isEmpty() ? detail : c.getString(R.string.brief_from_why, d.origin, detail);
     }
 
     /** The figures without the speed, for a row that has no room for both. */
@@ -70,14 +104,22 @@ final class Say {
         return d.size <= 0 ? size(c, d.bytes) : c.getString(R.string.engine_progress, (int) Math.min(100, 100 * d.bytes / d.size), size(c, d.size));
     }
     private static String progress(Context c, Download d) {
-        if (d.step != Download.Step.SAVING || d.bytes <= 0) return d.author;
+        if (d.step != Download.Step.SAVING || d.bytes <= 0) return who(d);
         String done = size(c, d.bytes), speed = d.speed > 0 ? size(c, d.speed) : null;
         if (d.size <= 0) return speed == null ? done : c.getString(R.string.engine_bytes_speed, done, speed);
         return speed == null ? brief(c, d) : c.getString(R.string.engine_progress_speed,
                 (int) Math.min(100, 100 * d.bytes / d.size), size(c, d.size), speed);
     }
 
-    private static String size(Context c, long bytes) { return Formatter.formatShortFileSize(c, bytes); }
+    private static final Pattern NUMBER = Pattern.compile("\\p{Nd}+(?:[.,\u066b]\\p{Nd}+)?");
+    /** One way to write a size: "2,4 MB", "12 MB", "1 GB" and never "1,00 GB". Android chooses the unit and its name. The two never part. */
+    static String size(Context c, long bytes) {
+        double v = bytes;
+        for (int i = 0; i < 5 && v > 900; i++) v /= 1000;
+        NumberFormat n = NumberFormat.getNumberInstance(c.getResources().getConfiguration().getLocales().get(0));
+        n.setMaximumFractionDigits(v < 10 ? 1 : 0);
+        return NUMBER.matcher(Formatter.formatShortFileSize(c, bytes)).replaceFirst(Matcher.quoteReplacement(n.format(v))).replace(' ', '\u00a0');
+    }
 
     private static int cause(Download d) {
         switch (d.need) {

@@ -18,8 +18,6 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.SystemClock;
 import android.text.TextPaint;
 import android.text.TextUtils;
-import android.text.format.DateUtils;
-import android.text.format.Formatter;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
@@ -330,7 +328,7 @@ final class ArchiveGrid extends RecyclerView {
         int wide = getWidth() - start - side;
         int[] counts = new int[model.parts.size()];
         for (int i = 0; i < counts.length; i++) counts[i] = model.parts.get(i).cells;
-        int gap = u.dp(3), columns = list ? wide >= u.dp(640) && !u.tight() ? 2 : 1 : Math.max(3, (wide + gap) / (u.dp(118) + gap));
+        int gap = u.dp(4), columns = list ? wide >= u.dp(640) && !u.tight() ? 2 : 1 : Math.max(3, (wide + gap) / (u.dp(118) + gap));
         plan = new Plan(counts, wide, columns, gap, look.title, u.dp(14), u.dp(22), list ? look.row : 0);
         if (anchor >= 0) {
             Integer at = model.place.get(anchor);
@@ -572,6 +570,24 @@ final class ArchiveGrid extends RecyclerView {
 
     private boolean rtl() { return getLayoutDirection() == LAYOUT_DIRECTION_RTL; }
 
+    /** Pictures fade under the date that waits at the top, instead of being cut by a line. */
+    @Override protected void dispatchDraw(Canvas c) {
+        super.dispatchDraw(c);
+        int past = shore.y - range;
+        if (past <= 0 || plan == null) return;
+        int edge = -1, under = full - range;
+        for (int i = getChildCount() - 1; i >= 0; i--) {
+            View v = getChildAt(i);
+            if (v instanceof Month && v.getTop() <= under) edge = Math.max(edge, v.getBottom());
+        }
+        if (edge < 0) return;
+        int save = c.save();
+        c.translate(0, edge);
+        look.veil.setAlpha(Math.min(255, 255 * past / look.soft));
+        c.drawRect(0, 0, getWidth(), look.soft, look.veil);
+        c.restoreToCount(save);
+    }
+
     private final class Cells extends Adapter<ViewHolder> {
         Cells() { setHasStableIds(true); }
         @Override public int getItemCount() { return model == null ? 0 : model.cells.length; }
@@ -598,49 +614,60 @@ final class ArchiveGrid extends RecyclerView {
     private final class Look {
         final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), ring = new Paint(Paint.ANTI_ALIAS_FLAG);
         final Paint picture = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-        final TextPaint small = type(12, true, 0xffffffff), name = type(16, true, u.ink), detail = type(13.5f, false, u.muted);
-        final RivaIcon play = new RivaIcon("play", 0xffffffff, u.dp(12)), liked = new RivaIcon("liked", 0xffffffff, u.dp(13)),
-                tick = new RivaIcon("tick", u.onAccent, u.dp(15)), still = new RivaIcon("photo", u.muted, u.dp(26)), film = new RivaIcon("video", u.muted, u.dp(26));
+        final TextPaint small = type(12, true, 0xffffffff), name = type(16, true, u.ink), detail = type(14, false, u.muted);
+        final RivaIcon play = new RivaIcon("play", 0xffffffff, u.dp(12)), liked = new RivaIcon("liked", Ui.neutrals(u.palette, true).sail, u.dp(14)),
+                tick = new RivaIcon("tick", u.onAccent, u.dp(16)), still = new RivaIcon("photo", u.muted, u.dp(24)), film = new RivaIcon("video", u.muted, u.dp(24));
         final Path path = new Path();
+        /** From the page to nothing, soft pixels high. */
+        final int soft = u.dp(8);
+        final Paint veil = new Paint();
+        /** The page under a picture that has been picked, so its edge is plain to see. */
+        final int picked = Ui.mix(u.tint, u.accent, .16f);
         final Gleam gleam = new Gleam(u);
         final int title = Math.max(u.dp(46), tall(name) + u.dp(22));
-        final int thumb = u.dp(60), pill = tall(small) + u.dp(6);
-        final int row = Math.max(thumb + u.dp(20), tall(name) + (u.tight() ? 2 : 1) * (tall(detail) + u.dp(4)) + u.dp(28));
+        final int thumb = u.dp(56), pill;
+        final int row = Math.max(thumb + u.dp(24), tall(name) + (u.tight() ? 2 : 1) * (tall(detail) + u.dp(4)) + u.dp(28));
 
         Look() {
             ring.setStyle(Paint.Style.STROKE);
             ring.setStrokeCap(Paint.Cap.ROUND);
             ring.setStrokeWidth(u.density * 2);
+            veil.setShader(Dock.Haze.slope(u.bg, soft));
+            // Over a picture the words are a mark: they grow with the text of the phone, but not until they cover it.
+            float most = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_DIP, 12 * 1.35f, getResources().getDisplayMetrics());
+            small.setTextSize(Math.min(most, small.getTextSize()));
+            pill = tall(small) + u.dp(6);
         }
         private TextPaint type(float sp, boolean bold, int color) {
             TextPaint p = new TextPaint(Paint.ANTI_ALIAS_FLAG);
             p.setTypeface(bold ? u.heavy : u.regular);
             p.setTextSize(android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, sp, getResources().getDisplayMetrics()));
-            if (bold) p.setLetterSpacing(-.012f);
             p.setColor(color);
             return p;
         }
         int tall(TextPaint p) { return Math.round(p.descent() - p.ascent()); }
 
-        /** An empty ring that melts into a shell with a tick. cut separates it from what is underneath. */
-        void mark(Canvas c, float x, float y, float r, float shown, float on, int cut, int idle) {
-            float q = clamp(on);
+        /** An empty ring that fills with a tick, 24 dp wide. white: over a picture, where any color can be behind it. */
+        void mark(Canvas c, float x, float y, float shown, float on, boolean white) {
+            float q = clamp(on), r = u.density * 12, line = u.density * 2;
             if (q < 1 && shown > .01f) {
-                if (idle == 0xffffffff) {
-                    fill.setColor(Ui.alpha(0xff101326, .32f * shown * (1 - q)));
-                    c.drawCircle(x, y, r * .86f, fill);
+                float idle = (r - line / 2) * (.7f + .3f * shown);
+                if (white) {
+                    // Dark enough for the ring to stand out on a white picture too.
+                    fill.setColor(Ui.alpha(0xff0a1120, .48f * shown * (1 - q)));
+                    c.drawCircle(x, y, idle, fill);
                 }
-                ring.setColor(Ui.alpha(idle, shown * (1 - q)));
-                c.drawCircle(x, y, r * .82f * (.6f + .4f * shown), ring);
+                ring.setColor(Ui.alpha(white ? 0xffffffff : u.outline, shown * (1 - q)));
+                c.drawCircle(x, y, idle, ring);
             }
             if (on <= .01f) return;
-            float size = r * (.45f + .55f * on), turn = 45 * (1 - on);
-            Forms.trace(path, Forms.Kind.BUOY, Forms.Kind.SHELL, q, x, y, size + u.density * 2.5f, turn);
-            fill.setColor(Ui.alpha(cut, q));
-            c.drawPath(path, fill);
-            Forms.trace(path, Forms.Kind.BUOY, Forms.Kind.SHELL, q, x, y, size, turn);
+            float size = r * (.5f + .5f * on);
+            if (white) {
+                fill.setColor(Ui.alpha(0xffffffff, q));
+                c.drawCircle(x, y, size + line, fill);
+            }
             fill.setColor(Ui.alpha(u.accent, Math.min(1, q * 2)));
-            c.drawPath(path, fill);
+            c.drawCircle(x, y, size, fill);
             tick.reveal(q);
             icon(c, tick, x, y);
         }
@@ -652,11 +679,13 @@ final class ArchiveGrid extends RecyclerView {
         }
         /** Dark ground for white marks on a picture. */
         void ground(Canvas c, float l, float t, float r, float b) {
-            fill.setColor(0xa8101326);
+            fill.setColor(SHADE);
             float round = Math.min(u.dp(12), (b - t) / 2);
             c.drawRoundRect(l, t, r, b, round, round, fill);
         }
     }
+    /** Under white marks on a picture. */
+    private static final int SHADE = 0xa80a1120;
     private static float clamp(float v) { return Math.max(0, Math.min(1, v)); }
 
     /** A value on a spring, read while drawing, so thousands of cells need no animator. */
@@ -782,8 +811,8 @@ final class ArchiveGrid extends RecyclerView {
             if (next == corners) return;
             corners = next;
             int around = rtl() ? (next & Plan.TL) << 1 | (next & Plan.TR) >> 1 | (next & Plan.BR) << 1 | (next & Plan.BL) >> 1 : next;
-            for (int i = 0; i < 4; i++) radii[2 * i] = radii[2 * i + 1] = u.dp((around >> i & 1) == 1 ? 28 : 6);
-            GradientDrawable d = u.shape(0, 6);
+            for (int i = 0; i < 4; i++) radii[2 * i] = radii[2 * i + 1] = u.dp((around >> i & 1) == 1 ? 28 : 4);
+            GradientDrawable d = u.shape(0, 4);
             d.setCornerRadii(radii.clone());
             u.fx.feedback(this, d, null);
         }
@@ -808,42 +837,45 @@ final class ArchiveGrid extends RecyclerView {
             // Moved as a whole: drawing every cell again in every frame costs more than the pages that carry them.
             if (row || getScaleX() != 1 || getTranslationX() != 0 || getTranslationY() != 0) return;
             resetPivot();
-            setScaleX(.74f);
-            setScaleY(.74f);
+            setScaleX(.88f);
+            setScaleY(.88f);
             u.fx.move(this, Motion.SOFT).setStartDelay(u.fx.ripple(this) * 2 / 3).scaleX(1).scaleY(1).start();
         }
 
         private void words() {
             Library.Item i = entry.item;
-            if (entry.clip == null) entry.clip = i.video && entry.duration > 0 ? DateUtils.formatElapsedTime(Math.max(1, entry.duration / 1000)) : "";
+            if (entry.clip == null) entry.clip = i.video && entry.duration > 0 ? StagePanel.clock(Math.max(1000, entry.duration)) : "";
             clipWide = entry.clip.isEmpty() ? 0 : look.small.measureText(entry.clip);
             int many = entry.files.size();
             count = many > 1 ? String.valueOf(many) : "";
             countWide = many > 1 ? look.small.measureText(count) : 0;
             if (!row) return;
             if (entry.title == null) {
-                entry.title = !i.author.isEmpty() ? "@" + i.author : !i.caption.isEmpty() ? i.caption.replaceAll("\\s+", " ").trim() : i.name;
+                entry.title = !i.author.isEmpty() ? Say.who(i.author) : !i.caption.isEmpty() ? i.caption.replaceAll("\\s+", " ").trim() : i.name;
                 entry.detail = owner.site(i.origin) + ", " + owner.when(entry.date);
-                entry.size = Formatter.formatShortFileSize(u.a, entry.bytes);
+                entry.size = Say.size(u.a, entry.bytes);
             }
             extra = many > 1 ? getResources().getQuantityString(R.plurals.archive_files, many, many) : entry.clip;
             fitWords();
         }
         private void fitWords() {
             if (!row || entry == null || getWidth() == 0) return;
-            float room = getWidth() - u.dp(10 + 14 + 18) - look.thumb;
+            float room = getWidth() - u.dp(12 + 12 + 16) - look.thumb;
             size = entry.size;
             if (u.tight()) {
                 if (!extra.isEmpty()) size = u.a.getString(R.string.archive_sum, size, extra);
-                title = cut(entry.title, look.name, room);
+                title = name(room);
                 detail = cut(entry.detail, look.detail, room);
                 return;
             }
-            title = cut(entry.title, look.name, room - u.dp(14) - look.detail.measureText(size));
-            detail = cut(entry.detail, look.detail, room - (extra.isEmpty() ? 0 : u.dp(14) + look.detail.measureText(extra)));
+            title = name(room - u.dp(12) - look.detail.measureText(size));
+            detail = cut(entry.detail, look.detail, room - (extra.isEmpty() ? 0 : u.dp(12) + look.detail.measureText(extra)));
         }
-        private String cut(String s, TextPaint p, float room) {
-            return p.measureText(s) <= room ? s : TextUtils.ellipsize(s, p, Math.max(0, room), TextUtils.TruncateAt.END).toString();
+        /** The end of a file name is what tells two of them apart, so the cut is in the middle. */
+        private String name(float room) { return cut(entry.title, look.name, room, entry.title.equals(entry.item.name) ? TextUtils.TruncateAt.MIDDLE : TextUtils.TruncateAt.END); }
+        private String cut(String s, TextPaint p, float room) { return cut(s, p, room, TextUtils.TruncateAt.END); }
+        private String cut(String s, TextPaint p, float room, TextUtils.TruncateAt at) {
+            return p.measureText(s) <= room ? s : TextUtils.ellipsize(s, p, Math.max(0, room), at).toString();
         }
         @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
             super.onSizeChanged(w, h, ow, oh);
@@ -861,17 +893,28 @@ final class ArchiveGrid extends RecyclerView {
             if (row) row(c, w, h, p, q, m);
             else {
                 if (q > 0) {
-                    look.fill.setColor(Ui.mix(u.tint, u.accent, .14f));
+                    look.fill.setColor(look.picked);
                     box.set(0, 0, w, h);
                     draw(c, look.fill, 0, 0);
                 }
                 float in = Math.max(0, u.dp(10) * p);
                 box.set(in, in, w - in, h - in);
-                photo(c, q, u.dp(18));
+                photo(c, q, u.dp(20));
                 marks(c, w, h, in);
-                look.mark(c, mirror(u.dp(20), w), u.dp(20), u.dp(14), m, p, Ui.mix(u.tint, u.accent, .14f), 0xffffffff);
+                look.mark(c, mirror(u.dp(20), w), u.dp(20), m, p, true);
+                if (isFocused()) focus(c, w, h);
             }
             if (pick.moving() || mode.moving() || fade.moving() || love.moving()) postInvalidateOnAnimation();
+        }
+        /** Inside the ring of the keyboard, which has one color, goes the opposite one: together they show on any picture. */
+        private void focus(Canvas c, int w, int h) {
+            float in = u.dp(4);
+            box.set(in, in, w - in, h - in);
+            look.ring.setColor(u.bg);
+            shape.rewind();
+            for (int i = 0; i < 8; i++) blend[i] = Math.max(1, radii[i] - in);
+            shape.addRoundRect(box, blend, Path.Direction.CW);
+            c.drawPath(shape, look.ring);
         }
         private float mirror(float x, int w) { return rtl() ? w - x : x; }
 
@@ -925,10 +968,12 @@ final class ArchiveGrid extends RecyclerView {
         private void marks(Canvas c, int w, int h, float in) {
             float edge = in + u.dp(8), high = look.pill, base = (high - look.tall(look.small)) / 2 - look.small.ascent();
             if (entry.item.video) {
-                float wide = u.dp(clipWide > 0 ? 6 + 12 + 5 + 8 : 6 + 12 + 6) + clipWide, x = rtl() ? w - edge - wide : edge, y = h - edge - high;
+                // The triangle goes first when the tile has no room for both.
+                boolean arrow = clipWide + u.dp(31) + 2 * edge <= w;
+                float wide = u.dp(clipWide == 0 ? 6 + 12 + 6 : arrow ? 6 + 12 + 5 + 8 : 8 + 8) + clipWide, x = rtl() ? w - edge - wide : edge, y = h - edge - high;
                 look.ground(c, x, y, x + wide, y + high);
-                look.icon(c, look.play, x + u.dp(12), y + high / 2);
-                if (clipWide > 0) c.drawText(entry.clip, x + u.dp(23), y + base, look.small);
+                if (arrow || clipWide == 0) look.icon(c, look.play, x + u.dp(12), y + high / 2);
+                if (clipWide > 0) c.drawText(entry.clip, x + u.dp(arrow ? 23 : 8), y + base, look.small);
             }
             if (countWide > 0) {
                 float wide = u.dp(7 + 13 + 5 + 8) + countWide, x = rtl() ? edge : w - edge - wide;
@@ -946,7 +991,7 @@ final class ArchiveGrid extends RecyclerView {
             }
             int save = c.save();
             c.scale(s, s, x, y);
-            look.fill.setColor(0xa8101326);
+            look.fill.setColor(SHADE);
             c.drawCircle(x, y, r, look.fill);
             look.icon(c, look.liked, x, y + u.density * .5f);
             c.restoreToCount(save);
@@ -972,24 +1017,23 @@ final class ArchiveGrid extends RecyclerView {
             look.fill.setColor(Ui.mix(u.surface, u.tint, q));
             box.set(0, 0, w, h);
             draw(c, look.fill, 0, 0);
-            float t = look.thumb, x = r ? w - u.dp(10) - t : u.dp(10), y = (h - t) / 2, in = u.dp(4) * p;
-            box.set(x + in, y + in, x + t - in, y + t - in);
-            // The outer corner of the thumbnail follows the outer corner of the row.
-            photo(c, 1, u.dp(18));
+            float t = look.thumb, x = r ? w - u.dp(12) - t : u.dp(12), y = (h - t) / 2;
+            box.set(x, y, x + t, y + t);
+            photo(c, 1, u.dp(12));
             if (entry.item.video && q < 1 && m < 1) {
-                look.fill.setColor(Ui.alpha(0xff101326, .62f * (1 - m)));
+                look.fill.setColor(Ui.alpha(0xff0a1120, .62f * (1 - m)));
                 c.drawCircle(x + t / 2, y + t / 2, u.dp(13), look.fill);
                 look.play.setAlpha(Math.round(255 * (1 - m)));
                 look.icon(c, look.play, x + t / 2 + u.density, y + t / 2);
                 look.play.setAlpha(255);
             }
             if (heart || love.moving()) heart(c, r ? x + u.dp(8) : x + t - u.dp(8), y + t - u.dp(8), u.dp(11));
-            look.mark(c, x + t / 2, y + t / 2, u.dp(15), m, p, u.tint, 0xffffffff);
+            look.mark(c, x + t / 2, y + t / 2, m, p, true);
 
             int name = look.tall(look.name), line = look.tall(look.detail), step = u.dp(4);
             boolean three = u.tight();
             float words = name + (three ? 2 : 1) * (line + step), top = (h - words) / 2;
-            float from = r ? w - u.dp(24) - t : u.dp(24) + t, to = r ? u.dp(18) : w - u.dp(18);
+            float from = r ? w - u.dp(24) - t : u.dp(24) + t, to = r ? u.dp(16) : w - u.dp(16);
             float one = top - look.name.ascent(), two = top + name + step - look.detail.ascent();
             write(c, title, look.name, from, one, r);
             write(c, detail, look.detail, from, two, r);
@@ -1003,6 +1047,14 @@ final class ArchiveGrid extends RecyclerView {
             if (s == null || s.isEmpty()) return;
             p.setTextAlign(right ? Paint.Align.RIGHT : Paint.Align.LEFT);
             c.drawText(s, x, y, p);
+        }
+
+        /** A screen reader can land on a file that is on screen only under one of the bars. A finger cannot, so nothing moves while exploring. */
+        @Override public boolean performAccessibilityAction(int action, android.os.Bundle with) {
+            boolean done = super.performAccessibilityAction(action, with);
+            if (done && action == AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS && (getBottom() <= full - Math.min(shore.y, range) + look.title || getTop() >= ArchiveGrid.this.getHeight() - bottom))
+                requestRectangleOnScreen(new Rect(0, 0, getWidth(), getHeight()));
+            return done;
         }
 
         @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo n) {
@@ -1078,7 +1130,7 @@ final class ArchiveGrid extends RecyclerView {
             c.restoreToCount(save);
             c.drawText(count, r ? w - wide * squeeze - u.dp(9) : wide * squeeze + u.dp(9), base, look.detail);
             float m = mode.now(), p = pick.now() * (1 - .7f * relax);
-            look.mark(c, r ? u.dp(16) : w - u.dp(16), base + look.name.ascent() * .36f, u.dp(13), m, p, u.bg, u.outline);
+            look.mark(c, r ? u.dp(12) : w - u.dp(12), base + look.name.ascent() * .36f, m, p, false);
             if (pick.moving() || mode.moving()) postInvalidateOnAnimation();
         }
         @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo n) {
@@ -1167,7 +1219,6 @@ final class ArchiveGrid extends RecyclerView {
 
     /** Cells that stay glide to their new place and size, new ones land, deleted ones sink. */
     private final class Settle extends ItemAnimator {
-        private final Motion.Spring GLIDE = new Motion.Spring(.76, 330);
         private final List<ViewHolder> running = new ArrayList<>();
 
         @Override public boolean animateAppearance(ViewHolder h, ItemHolderInfo pre, ItemHolderInfo post) {
@@ -1180,8 +1231,8 @@ final class ArchiveGrid extends RecyclerView {
             }
             boolean lands = ((Tile) v).entry != null && fresh.contains(((Tile) v).entry.item.id);
             pivot(v, .5f);
-            v.setScaleX(lands ? .55f : .9f);
-            v.setScaleY(lands ? .55f : .9f);
+            v.setScaleX(lands ? .6f : .92f);
+            v.setScaleY(lands ? .6f : .92f);
             // Alpha ends early on the long spring, so one animator does both.
             run(h, u.fx.move(v, lands ? Motion.LIVELY : Motion.SOFT).alpha(1).scaleX(1).scaleY(1));
             return false;
@@ -1212,7 +1263,7 @@ final class ArchiveGrid extends RecyclerView {
             v.setTranslationY(dy);
             v.setScaleX(old / w);
             v.setScaleY((pre.bottom - pre.top) / (float) Math.max(1, post.bottom - post.top));
-            run(h, u.fx.move(v, GLIDE).translationX(0).translationY(0).scaleX(1).scaleY(1));
+            run(h, u.fx.move(v, Motion.SOFT).translationX(0).translationY(0).scaleX(1).scaleY(1));
             return false;
         }
         private void pivot(View v, float at) {
@@ -1257,7 +1308,7 @@ final class ArchiveGrid extends RecyclerView {
     /** A handle on the edge while the list moves. Dragging it names the month it is passing. */
     final class Rail extends View {
         private final Glide shown = new Glide(), held = new Glide();
-        private final TextPaint label = look.type(16, true, u.onAccent);
+        private final TextPaint label = look.type(16, true, u.onTint);
         private final Path drop = new Path();
         private final List<Rect> exclusion = Collections.singletonList(new Rect());
         private final Runnable hide = () -> { shown.to(0, Motion.EFFECT); invalidate(); };
@@ -1336,10 +1387,10 @@ final class ArchiveGrid extends RecyclerView {
             c.scale(k, k, r ? cx - w / 2 : cx + w / 2, cy);
             drop.rewind();
             drop.addRoundRect(cx - w / 2, cy - high / 2, cx + w / 2, cy + high / 2, high / 2, high / 2, Path.Direction.CW);
-            look.fill.setColor(Ui.alpha(u.accent, clamp(g)));
+            look.fill.setColor(Ui.alpha(u.tint, clamp(g)));
             c.drawPath(drop, look.fill);
             label.setTextAlign(Paint.Align.CENTER);
-            label.setColor(Ui.alpha(u.onAccent, clamp(g)));
+            label.setColor(Ui.alpha(u.onTint, clamp(g)));
             c.drawText(title, cx, cy - (label.ascent() + label.descent()) / 2, label);
             c.restoreToCount(save);
         }

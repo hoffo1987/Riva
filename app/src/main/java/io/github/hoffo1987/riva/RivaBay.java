@@ -42,7 +42,7 @@ final class RivaBay extends BayInk {
     }
 
     private static final int[] BANDS = {0xff2f9c96, 0xffffb63d, 0xffe2574c, 0xff5b7de0};
-    private static final int SKY = 0, RAYS = 1, HIGH = 2, LOW = 3, HILLS = 4, LAND = 5;
+    private static final int SKY = 0, HIGH = 1, LOW = 2, HILLS = 3, LAND = 4;
 
     final List<Boat> fleet = new ArrayList<>();
     /** Set by whoever moves the scene: wind and heel, sideways and vertical parallax, scroll of the page in dp. */
@@ -73,7 +73,7 @@ final class RivaBay extends BayInk {
     private final Ui ui;
     private final BayLight sun;
     private RivaSail sail;
-    private final int foam, seed = (int) (System.nanoTime() >>> 20) & 0xff;
+    private final int foam, buoy, buoyShade, seed = (int) (System.nanoTime() >>> 20) & 0xff;
     private final float density;
     private int width, height, margin;
     private BayCoast coast;
@@ -88,10 +88,12 @@ final class RivaBay extends BayInk {
         this.sun = sun;
         density = ui.density;
         foam = Ui.mix(0xffffffff, sun.spark, .5f);
+        buoy = Ui.mix(0xffee5f40, sun.veil, .7f * sun.cover);
+        buoyShade = Ui.mix(buoy, 0xff2a2360, .38f);
         sail = rig(0xfffa7945);
     }
     private RivaSail rig(int band) {
-        return new RivaSail(ui, sun.night, sun.night ? Ui.mix(band, 0xffffc58a, .22f) : band, sun.night ? sun.veil : sun.edge, sun.night ? .10f + .06f * sun.depth : .5f * sun.cover);
+        return new RivaSail(ui, sun.night, sun.night ? Ui.mix(band, 0xffffc58a, .22f) : band, sun.night ? sun.veil : sun.edge, sun.night ? .10f + .06f * sun.depth : 1.1f * sun.cover, sun.night ? 1 - sun.depth : 0);
     }
     Boat launch(long id) {
         Boat b = new Boat(id, rig(BANDS[(int) Math.floorMod(id, (long) BANDS.length)]));
@@ -233,13 +235,6 @@ final class RivaBay extends BayInk {
         life.turn(t, party);
         int count = c.save();
         layer(c, SKY, side * .08f, lift * .10f);
-        if (sun.rays > .01f) {
-            c.save();
-            c.translate((k.sx + side * .08f) * density, (k.sy + lift * .10f) * density);
-            c.rotate(2.2f * t);
-            layer(c, RAYS, 0, 0);
-            c.restore();
-        }
         layer(c, HIGH, 9 * sin(t * .061f) + side * .2f + 3 * wind, nod * .4f + lift * .08f);
         layer(c, LOW, 15 * sin(t * .079f + .9f) - 8 * drift + side * .4f + 5 * wind, nod * .8f + lift * .06f);
         c.save();
@@ -350,15 +345,28 @@ final class RivaBay extends BayInk {
             if (at < left + 8) continue;
             c.save();
             c.translate(at + side * 1.5f, Math.min(coast.h - 34, nearY + 12) - 3 * s + nod * 2.6f + .5f * sin(t * 1.8f + i * 2));
-            c.rotate(7 * sin(t * 1.4f + i));
             c.scale(s, s);
-            fill(0xffe9583f, shown);
-            begin(-2.6f, 3); path.lineTo(-1.2f, -3.4f); path.lineTo(1.2f, -3.4f); path.lineTo(2.6f, 3); finish(c);
+            // What the water gives back of it.
+            fill(buoy, .30f * shown);
+            dash(c, -2.4f, 4.6f, 4.8f, 1.5f);
+            dash(c, -1.2f, 6.5f, 2.8f, 1);
+            c.save();
+            c.rotate(7 * sin(t * 1.4f + i), 0, 2.6f);
+            // A mast on a float, half of it in the light.
+            fill(buoyShade, shown);
+            begin(-1.6f, 1); path.lineTo(-.7f, -5); path.lineTo(.7f, -5); path.lineTo(1.6f, 1); finish(c);
+            begin(-3.6f, .5f); path.quadTo(0, -.7f, 3.6f, .5f); path.lineTo(2.9f, 3.2f); path.lineTo(-2.9f, 3.2f); finish(c);
+            fill(buoy, shown);
+            begin(-.1f, .4f); path.lineTo(0, -5); path.lineTo(.7f, -5); path.lineTo(1.5f, .4f); finish(c);
+            begin(-1.4f, -.1f); path.quadTo(1.4f, -.5f, 3.6f, .5f); path.lineTo(2.9f, 3.2f); path.lineTo(-.6f, 3.2f); finish(c);
             fill(0xfffff6e2, shown);
-            c.drawRect(-2.05f, -.8f, 2.05f, 1, p);
+            begin(-1.33f, -.9f); path.lineTo(-1, -3.1f); path.lineTo(1, -3.1f); path.lineTo(1.33f, -.9f); finish(c);
             boolean blink = sun.night && sin(t * 2.4f - i * .9f) > .2f;
             fill(blink ? 0xffffe49a : 0xffffc95e, shown);
-            c.drawCircle(0, -4.6f, blink ? 1.7f : 1.15f, p);
+            c.drawCircle(0, -6, blink ? 1.6f : 1.05f, p);
+            c.restore();
+            fill(foam, .8f * shown);
+            dash(c, -4.3f, 3.2f, 8.6f, .8f);
             c.restore();
         }
     }
@@ -391,39 +399,51 @@ final class RivaBay extends BayInk {
         c.drawOval(-52, -2.4f, 52, 5, p);
         for (int i = 0; i < 16; i++) {
             float f = (t * .30f * (.7f + .5f * seed(i)) * Math.min(1.4f, speed) + i * .0625f) % 1, way = i % 2 == 0 ? 1 : -.45f;
-            fill(foam, .82f * Math.min(1, speed) * sin(PI * Math.min(1, f * 1.1f)) * (1 - .5f * f));
-            float len = 9 + 15 * f;
-            dash(c, -40 - 62 * f - len, .6f + way * (1 + 8.5f * f), len, 1.7f * (1 - .45f * f));
+            fill(foam, (sun.night ? .52f : .82f) * Math.min(1, speed) * sin(PI * Math.min(1, f * 1.1f)) * (1 - .5f * f));
+            float len = 12 + 24 * f;
+            dash(c, -38 - 58 * f - len, .7f + way * (.6f + 8 * f), len, 1.15f * (1 - .5f * f));
         }
     }
     /** The wave under the stem, its spray, and a line of foam where hull and water meet. */
     private void bow(Canvas c, float t, float speed) {
         float swell = .5f + .5f * sin(t * 2.3f), high = Math.min(1.7f, speed) * (.75f + .45f * swell), on = Math.min(1, speed);
-        for (int i = 0; i < 9; i++) {
-            float at = -41 + 10 * i, breath = .5f + .5f * sin(t * (1.7f + .3f * (i % 3)) + i * 1.9f);
-            fill(foam, .35f + .5f * breath * on);
-            dash(c, at - 3 * breath, .9f + .5f * sin(t * 2 + i), 6 + 6 * breath, 1.5f);
-        }
-        fill(Ui.mix(foam, sun.far, .4f), .75f * on);
-        begin(20, 2.2f);
-        path.quadTo(36, 1.4f, 47, -2.6f * high);
-        path.quadTo(53, -4.4f * high, 58, -1.4f * high);
-        path.quadTo(50, .4f, 46, 2.6f);
-        path.quadTo(34, 4.2f, 20, 2.2f);
+        // The sea comes up over the foot of the hull, and a thread of foam runs where they meet.
+        side(t);
+        path.cubicTo(38, 6, -36, 6, -45, .4f);
+        fill(Ui.mix(sun.deep, 0xff0b1540, .42f), .72f);
+        finish(c);
+        side(t);
+        stroke(c, .8f, Ui.alpha(foam, .45f + .4f * on));
+        // Glassy water pushed aside by the stem, with its crest breaking forward.
+        fill(Ui.mix(foam, sun.mid, .45f), .80f * on);
+        begin(8, 1.6f);
+        path.quadTo(32, 1.2f, 45, -2.2f * high);
+        path.quadTo(52, -4 * high, 57.4f, -.8f * high);
+        path.quadTo(52, .8f, 47, 2.8f);
+        path.quadTo(30, 3.8f, 8, 1.6f);
         finish(c);
         fill(foam, on);
-        begin(26, 1.8f);
-        path.quadTo(39, .6f, 46.5f, -3.4f * high);
-        path.quadTo(50.6f, -5.6f * high, 53.8f, -3.2f * high);
-        path.quadTo(50.6f, -3.4f * high, 49.4f, -1.2f * high);
-        path.quadTo(52.6f, -1.8f * high, 55.4f, -.2f);
-        path.quadTo(46, 1.2f, 40, 2.6f);
-        path.quadTo(32, 3.2f, 26, 1.8f);
+        begin(19, 1.2f);
+        path.quadTo(37, .4f, 45, -2.8f * high);
+        path.quadTo(49.6f, -4.9f * high, 53.4f, -2.6f * high);
+        path.quadTo(50.4f, -2.9f * high, 48.6f, -1.1f * high);
+        path.quadTo(52, -1.6f * high, 55.6f, .2f);
+        path.quadTo(47, .6f, 40, 1.9f);
+        path.quadTo(30, 2.6f, 19, 1.2f);
         finish(c);
         for (int i = 0; i < 8; i++) {
             float f = (t * .8f + i * .137f) % 1, up = (4 + 6 * seed(i + 3)) * high;
             fill(foam, on * .95f * sin(PI * f));
             c.drawCircle(48 + (6 + 11 * seed(i)) * f, -2.4f * high - up * 4 * f * (1 - f) * .6f + 2 * f, .55f + .6f * (1 - f) * seed(i + 9) + .2f, p);
+        }
+    }
+
+    /** The edge of the water along the hull, from stern to stem. */
+    private void side(float t) {
+        begin(-45, .4f);
+        for (int i = 1; i <= 7; i++) {
+            float x = -45 + 13 * i, y = .2f + .45f * sin(t * 1.9f + i * 1.7f);
+            path.quadTo(x - 6.5f, y + (i % 2 == 0 ? .9f : -.9f), x, y);
         }
     }
 
@@ -473,11 +493,11 @@ final class RivaBay extends BayInk {
         float k = coast.scale;
         for (int i = 0; i < 15; i++) {
             float breath = .5f + .5f * sin(t * (1 + .5f * seed(i + 4)) + i * 2.3f), x, y;
-            if (i < 6) { x = 38 + 17 * i; y = 13.4f - .5f * i; }
+            if (i < 6) { x = 60 + 13 * i; y = 13.3f - .72f * i; }
             else if (i < 10) { x = -24 + 19 * (i - 6); y = 27.6f + (i % 2); }
             else { x = (coast.tower - (62 - 19 * (i - 10)) * k) / k; y = 6.4f + 1.9f * (i - 10); }
             fill(foam, .22f + .5f * breath);
-            dash(c, (x - 3 * breath) * k, coast.line + y * k, (8 + 9 * breath) * k, 1.1f + .5f * breath);
+            dash(c, (x - 4 * breath) * k, coast.line + y * k, (9 + 10 * breath) * k, .75f + .4f * breath);
         }
     }
 
@@ -527,7 +547,6 @@ final class RivaBay extends BayInk {
         final int index, cut, wide, span, sample;
         /** When it was first shown, for the sheets that came after the first frame. */
         long since;
-        final float reach = coast.radius * 6.4f;
         final FutureTask<Bitmap> art = new FutureTask<>(this::paint);
         private final BayCoast from = coast;
 
@@ -537,9 +556,9 @@ final class RivaBay extends BayInk {
             boolean band = index >= HILLS;
             sample = band && width <= 1000 && density < 2.8f ? 2 : 1;
             cut = band ? Math.max(0, margin + (int) ((coast.line - (index == HILLS ? 82 : 96) * coast.scale) * density) - 2) :
-                    index == RAYS || index == SKY ? 0 : Math.max(0, margin + (int) (coast.inset * density));
-            wide = index == RAYS ? (int) Math.ceil(reach * 2 * density) : width + margin * 2;
-            span = index == RAYS ? wide : band ? (int) Math.ceil((index == HILLS ? 85 : 132) * coast.scale * density) + 4 : margin + (int) (coast.line * density) + 2 - cut;
+                    index == SKY ? 0 : Math.max(0, margin + (int) (coast.inset * density));
+            wide = width + margin * 2;
+            span = band ? (int) Math.ceil((index == HILLS ? 85 : 132) * coast.scale * density) + 4 : margin + (int) (coast.line * density) + 2 - cut;
         }
         void drop() {
             if (art.cancel(false)) return;
@@ -552,14 +571,8 @@ final class RivaBay extends BayInk {
             c.scale(sample, sample);
             // A coast of its own: the brush is not shared between threads.
             BayCoast own = new BayCoast(ui, sun, from.w, from.h, from.inset, from.title);
-            if (index == RAYS) {
-                c.scale(density, density);
-                c.translate(reach, reach);
-                own.rays(c, reach);
-            } else {
-                c.translate(0, -cut);
-                record(c, own, index);
-            }
+            c.translate(0, -cut);
+            record(c, own, index);
             if (index == LAND) System.arraycopy(own.lamps, 0, from.lamps, 0, own.lamps.length);
             return b;
         }
@@ -581,14 +594,14 @@ final class RivaBay extends BayInk {
         // First what the first frame cannot do without, the longest before the others.
         HANDS.execute(sheets[LAND].art);
         HANDS.execute(boat);
-        for (int i : new int[]{HILLS, SKY, LOW, HIGH, RAYS}) HANDS.execute(sheets[i].art);
+        for (int i : new int[]{HILLS, SKY, LOW, HIGH}) HANDS.execute(sheets[i].art);
     }
 
     private void layer(Canvas c, int index, float x, float y) {
         c.save();
         c.translate(x * density - margin, y * density - margin);
         Sheet s = c.isHardwareAccelerated() ? sheets[index] : null;
-        // Rays and clouds can come a moment later, everything else is there from the first frame.
+        // Clouds can come a moment later, everything else is there from the first frame.
         boolean light = eager && index > SKY && index < HILLS;
         if (s != null && light && !s.art.isDone()) {
             s.since = -1;
@@ -603,14 +616,9 @@ final class RivaBay extends BayInk {
             float seen = s.since == 0 ? 1 : Math.min(1, (now - s.since) / 420f);
             if (seen < 1) late = true;
             smooth.setAlpha(Math.round(255 * seen));
-            if (index == RAYS) c.translate(margin - s.wide / 2f, margin - s.wide / 2f);
             c.translate(0, s.cut);
             if (s.sample > 1) c.scale(1f / s.sample, 1f / s.sample);
             c.drawBitmap(art, 0, 0, smooth);
-        } else if (index == RAYS) {
-            c.translate(margin, margin);
-            c.scale(density, density);
-            coast.rays(c, coast.radius * 6.4f);
         } else record(c, coast, index);
         c.restore();
     }

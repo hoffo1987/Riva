@@ -48,7 +48,7 @@ final class PublicPost implements InstagramLookup.Reader {
         }
     }
 
-    static final String AGENT = "Riva/3.1.0 (Android)";
+    static final String AGENT = "Riva/3.2.0 (Android)";
     private static final int MAX_HTML = 4 * 1024 * 1024;
     private static final int MAX_HOPS = 5;
     private static final long TIME_LIMIT = 20_000_000_000L;

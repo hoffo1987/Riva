@@ -51,9 +51,9 @@ Riva needs Android 10 or later on a 64 bit device. Get the APK from [Releases](h
 
 | File | For |
 | --- | --- |
-| `Riva-3.1.0-arm64-v8a.apk` | almost every phone and tablet |
-| `Riva-3.1.0-x86_64.apk` | emulators and devices with an Intel or AMD processor |
-| `Riva-3.1.0-universal.apk` | both, if you are not sure. It is larger |
+| `Riva-3.2.0-arm64-v8a.apk` | almost every phone and tablet |
+| `Riva-3.2.0-x86_64.apk` | emulators and devices with an Intel or AMD processor |
+| `Riva-3.2.0-universal.apk` | both, if you are not sure. It is larger |
 
 Android asks once for permission to install apps from your browser or file manager. To be told about new versions, add `https://github.com/hoffo1987/Riva` to [Obtainium](https://github.com/ImranR98/Obtainium): Riva does not look for updates of itself, unless you tap its version in Settings, under Help.
 
@@ -70,10 +70,10 @@ f4adcd07f6ff4462336bc7396aa36a0450daeba85ea4e7a9cb86247e7b7696a0
 With the Android SDK Build Tools:
 
 ```
-apksigner verify --print-certs Riva-3.1.0-arm64-v8a.apk
+apksigner verify --print-certs Riva-3.2.0-arm64-v8a.apk
 ```
 
-`SHA256SUMS`, next to the APK files, has the checksum of each one. On Linux and macOS run `sha256sum --check --ignore-missing SHA256SUMS`, on Windows `Get-FileHash Riva-3.1.0-arm64-v8a.apk`.
+`SHA256SUMS`, next to the APK files, has the checksum of each one. On Linux and macOS run `sha256sum --check --ignore-missing SHA256SUMS`, on Windows `Get-FileHash Riva-3.2.0-arm64-v8a.apk`.
 
 ## Permissions
 

@@ -11,6 +11,7 @@ import android.graphics.Path;
 import android.net.Uri;
 import android.net.http.SslError;
 import android.os.Build;
+import android.os.SystemClock;
 import android.view.ContextThemeWrapper;
 import android.view.Gravity;
 import android.view.View;
@@ -18,6 +19,7 @@ import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.view.accessibility.AccessibilityManager;
 import android.webkit.ConsoleMessage;
 import android.webkit.CookieManager;
 import android.webkit.RenderProcessGoneDetail;
@@ -56,11 +58,13 @@ final class Browser extends FrameLayout implements MainActivity.Cover, Back.Step
     /** instagram.js: a page that is not ready is read again, and its one request is waited for. */
     private static final int AGAIN = 400, READS = 6, POLL = 250, WAIT = 12_000;
 
+    /** These open in Riva, the others leave for the browser of the phone. */
+    static boolean inside(String origin) { return "Instagram".equals(origin) || "TikTok".equals(origin); }
     static void open(MainActivity a, String origin) { open(a, origin, null); }
     /** link is what the person shared: saving here means that story or post, until it is saved. */
     static void open(MainActivity a, String origin, String link) {
         boolean ig = "Instagram".equals(origin);
-        if (!ig && !"TikTok".equals(origin)) {
+        if (!inside(origin)) {
             for (Sites.Site s : Sites.ALL) if (s.name.equals(origin)) { outside(a, s.home); return; }
             return;
         }
@@ -171,7 +175,7 @@ final class Browser extends FrameLayout implements MainActivity.Cover, Back.Step
 
     // Page
 
-    @SuppressLint("SetJavaScriptEnabled")
+    @SuppressLint({"SetJavaScriptEnabled", "ClickableViewAccessibility"})
     private void configure() {
         WebSettings s = web.getSettings();
         s.setAllowFileAccess(false);
@@ -188,6 +192,8 @@ final class Browser extends FrameLayout implements MainActivity.Cover, Back.Step
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
+        web.setOnTouchListener((v, e) -> { touch = SystemClock.uptimeMillis(); return false; });
+        web.setOnKeyListener((v, key, e) -> { touch = SystemClock.uptimeMillis(); return false; });
         web.setDownloadListener((url, agent, disposition, type, length) -> {
             if (type != null && (type.startsWith("image/") || type.startsWith("video/"))) direct(url, type.startsWith("video/"));
             else say(R.string.browser_not_media, 0, null);
@@ -203,20 +209,49 @@ final class Browser extends FrameLayout implements MainActivity.Cover, Back.Step
 
     /** Only the two sites that have a finder. Links.origin may know others. */
     private static boolean permitted(String url) {
-        String origin = Links.origin(url);
-        return "Instagram".equals(origin) || "TikTok".equals(origin);
+        return inside(Links.origin(url));
+    }
+
+    /** When the page was last touched. Sites try to leave for their app by themselves, and that is not worth a word. */
+    private long touch = -TAP;
+    private static final int TAP = 5000;
+    /** A real touch started this navigation inside the two sites. If it is then sent outside, however late, the person must know. */
+    private boolean led;
+    private final Runnable remark = () -> {
+        if (closing || note != R.string.browser_only && note != R.string.browser_app) return;
+        note = 0;
+        update();
+    };
+    /** Who moves with the voice, a switch or a screen reader touches nothing: there the word of the page is taken. */
+    private boolean touched() {
+        AccessibilityManager am = a.getSystemService(AccessibilityManager.class);
+        return SystemClock.uptimeMillis() - touch < TAP || am != null && am.isEnabled();
     }
 
     private final class Client extends WebViewClient {
         @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             if (closing) return true;
             String url = request.getUrl().toString();
-            if (!request.isForMainFrame() || permitted(url)) return false;
-            if (request.hasGesture()) {
+            if (!request.isForMainFrame()) return false;
+            if (permitted(url)) {
+                // Before the first page there was nothing to tap: a site that will not open is told by its own screen.
+                if (!request.isRedirect()) led = painted && request.hasGesture() && touched();
+                return false;
+            }
+            // The answer of a server carries no gesture any more. This is only a word: the browser of the phone takes a tap of its own.
+            boolean asked = request.hasGesture() && touched() || led && request.isRedirect();
+            led = false;
+            if (asked) {
                 boolean web = "https".equals(request.getUrl().getScheme());
                 if (web) say(R.string.browser_only, R.string.browser_outside, () -> outside(a, url));
                 else say(R.string.browser_app, 0, null);
-            } else if (!painted) fail(R.string.browser_only);
+                // A remark on one tap. The page is what the person came for, so it goes by itself.
+                removeCallbacks(remark);
+                AccessibilityManager am = a.getSystemService(AccessibilityManager.class);
+                postDelayed(remark, am == null ? 6000 : am.getRecommendedTimeoutMillis(6000, AccessibilityManager.FLAG_CONTENT_TEXT | AccessibilityManager.FLAG_CONTENT_CONTROLS));
+            } else if (!painted && !request.hasGesture()) fail(R.string.browser_only);
+            // Some pages count opening them as a touch. Nobody asked for this, so nothing is said unless no page comes at all.
+            else if (!painted) postDelayed(() -> { if (!closing && !painted && !failed && web.getProgress() == 100) fail(R.string.browser_only); }, STALL);
             return true;
         }
         @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
@@ -238,6 +273,7 @@ final class Browser extends FrameLayout implements MainActivity.Cover, Back.Step
         }
         @Override public void onPageCommitVisible(WebView view, String url) {
             painted = true;
+            led = false;
             if (wait == null) return;
             View old = wait;
             wait = null;
@@ -676,7 +712,8 @@ final class Browser extends FrameLayout implements MainActivity.Cover, Back.Step
         addView(column, Ui.M, Ui.M);
         stage = new FrameLayout(a);
         column.addView(stage, new LinearLayout.LayoutParams(Ui.M, 0, 1));
-        past = u.badge("back", Forms.Kind.SHELL, u.tint, u.onTint, 56);
+        past = u.icon("back", u.onTint, 24);
+        past.setBackground(u.shape(u.tint, 28));
         past.setAlpha(0);
         stage.addView(past, u.frame(56, 56, Gravity.CENTER_VERTICAL | Gravity.LEFT));
         card = new FrameLayout(a) {
@@ -737,14 +774,14 @@ final class Browser extends FrameLayout implements MainActivity.Cover, Back.Step
         });
         u.add(bar, previous, 48, 48);
         u.gap(bar, 2);
-        ImageView lock = u.icon("lock", u.accent, 15);
-        u.add(bar, lock, 15, 15);
-        u.gap(bar, 9);
+        ImageView lock = u.icon("lock", u.muted, 16);
+        u.add(bar, lock, 16, 16);
+        u.gap(bar, 8);
         LinearLayout words = u.col();
-        host = u.one("", 14.5f, true, u.ink);
+        host = u.one("", 14, true, u.ink);
         u.add(words, host);
         FrameLayout under = new FrameLayout(a);
-        hint = u.one("", 12.5f, false, u.muted);
+        hint = u.one("", 12, false, u.muted);
         under.addView(hint, Ui.M, Ui.W);
         loading = new Tide(u, false);
         under.addView(loading, u.frame(Ui.M, 16, Gravity.CENTER_VERTICAL));
@@ -833,7 +870,7 @@ final class Browser extends FrameLayout implements MainActivity.Cover, Back.Step
         View inside = ready ? button() : row(look, text, label, run, working, amount);
         int fill = ready ? u.accent : u.surface;
         boolean side = chrome.getOrientation() == LinearLayout.HORIZONTAL;
-        strip.setBackground(u.shape(fill, 28, side ? 28 : 6));
+        strip.setBackground(u.shape(fill, 28, side ? 28 : 4));
         strip.setClipToOutline(true);
         strip.addView(inside, new LayoutParams(Ui.M, Ui.W, Gravity.CENTER));
         if (was) u.fx.fadeIn(inside);
@@ -845,10 +882,10 @@ final class Browser extends FrameLayout implements MainActivity.Cover, Back.Step
         r.setGravity(Gravity.CENTER);
         r.setMinimumHeight(u.dp(56));
         u.pad(r, 20, 8, 20, 8);
-        u.add(r, u.icon("download", u.onAccent, 21), 21, 21);
+        u.add(r, u.icon("download", u.onAccent, 20), 20, 20);
         u.gap(r, 10);
-        u.add(r, u.text(R.string.browser_save, 15.5f, true, u.onAccent), Ui.W, Ui.W);
-        r.setBackground(u.shape(u.accent, 28, chrome.getOrientation() == LinearLayout.HORIZONTAL ? 28 : 6));
+        u.add(r, u.text(R.string.browser_save, 16, true, u.onAccent), Ui.W, Ui.W);
+        r.setBackground(u.shape(u.accent, 28, chrome.getOrientation() == LinearLayout.HORIZONTAL ? 28 : 4));
         r.setContentDescription(a.getText(R.string.browser_save));
         r.setAccessibilityDelegate(u.BUTTON);
         u.press(r, this::save);
@@ -864,7 +901,7 @@ final class Browser extends FrameLayout implements MainActivity.Cover, Back.Step
             u.gap(r, 12);
         }
         LinearLayout words = u.col();
-        TextView title = u.text(text, 14.5f, true, u.ink);
+        TextView title = u.text(text, 14, true, u.ink);
         u.add(words, title);
         if (working) {
             tide = new Tide(u, false);
@@ -913,8 +950,8 @@ final class Browser extends FrameLayout implements MainActivity.Cover, Back.Step
         TextView title = u.title(R.string.browser_failed, 22);
         title.setGravity(Gravity.CENTER);
         u.add(box, title);
-        u.gap(box, 7);
-        TextView more = u.text(why, 14.5f, false, u.muted);
+        u.gap(box, 8);
+        TextView more = u.body(why);
         more.setGravity(Gravity.CENTER);
         u.add(box, more);
         u.gap(box, 20);
@@ -993,6 +1030,7 @@ final class Browser extends FrameLayout implements MainActivity.Cover, Back.Step
         closing = true;
         engine.unwatch(this);
         removeCallbacks(stalled);
+        removeCallbacks(remark);
         a.back.remove(this);
         if (web == null) return;
         if (web.getParent() != null) ((ViewGroup) web.getParent()).removeView(web);

@@ -3,6 +3,7 @@ package io.github.hoffo1987.riva;
 import android.annotation.SuppressLint;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
+import android.graphics.RadialGradient;
 import android.graphics.drawable.Drawable;
 import android.view.Gravity;
 import android.view.View;
@@ -15,7 +16,7 @@ import android.widget.LinearLayout;
  */
 @SuppressLint("ViewConstructor")
 final class Voyage extends FrameLayout {
-    private static final int ART = 104, GAP = 40;
+    private static final int ART = 104, GAP = 36;
     private final Ui u;
     private final Chart chart;
     private final Scene scene;
@@ -29,14 +30,14 @@ final class Voyage extends FrameLayout {
         scene = new Scene(u, chart, 0);
         addView(scene, Ui.M, Ui.M);
         rows = u.col();
-        u.pad(rows, 16, 16, 16, 18);
+        u.pad(rows, 16, 16, 16, 16);
         for (int i = 0; i < 3; i++) {
             if (i > 0) u.gap(rows, u.tight() ? 24 : GAP);
             View place = places[i] = new View(u.a);
             LinearLayout text = u.col();
-            u.add(text, u.text(words[i][0], 16, true, u.ink));
-            u.gap(text, 3);
-            u.add(text, u.text(words[i][1], 14, false, u.muted));
+            u.add(text, u.row(words[i][0]));
+            u.gap(text, 4);
+            u.add(text, u.body(words[i][1]));
             text.setScreenReaderFocusable(true);
             if (u.tight()) {
                 u.add(rows, place, ART, ART);
@@ -74,7 +75,8 @@ final class Voyage extends FrameLayout {
 
     /** Measured in dp, from the middle of the top edge. */
     static final class Chart extends Vista {
-        private static final int MAP = 0, LAND = 1, APP = 4, PHOTO = 5, POINTS = 220;
+        private static final int MAP = 0, LAND = 1, APP = 4, PHOTO = 5, HALF = 90, POINTS = 2 * HALF;
+        private static final float[] SEED = {.6f, 2.2f, 4.4f};
         private final Ui u;
         private final Drawable app;
         private final RivaIcon share, tick;
@@ -82,8 +84,8 @@ final class Voyage extends FrameLayout {
         private final boolean sailing;
         private final float[] sx = new float[3], sy = new float[3], x = new float[POINTS], y = new float[POINTS], far = new float[POINTS];
         private float high = 400;
-        /** Where the route passes behind the second stop, from 0 to 1. */
-        private float behind = .5f;
+        /** How much of the route comes before the second stop, from 0 to 1. */
+        private float first = .5f;
 
         Chart(Ui u, Drawable app, boolean sailing) {
             super(u, Hour.DAY, Hour.NIGHT);
@@ -92,7 +94,7 @@ final class Voyage extends FrameLayout {
             this.sailing = sailing;
             app.setBounds(0, 0, 96, 96);
             share = new RivaIcon("share", u.onAccent, 24);
-            tick = new RivaIcon("tick", u.dark ? 0xff2a1408 : 0xffffffff, 24);
+            tick = new RivaIcon("tick", u.onSail, 24);
             sail = new RivaSail(u);
         }
         @Override float story() { return 7.8f; }
@@ -103,26 +105,22 @@ final class Voyage extends FrameLayout {
         @Override void release() { super.release(); if (sail != null) sail.release(); }
         void stop(int i, float atX, float atY) { sx[i] = atX; sy[i] = atY; }
 
-        /** Across the free water between two stops, and behind the second one. */
+        /** In two legs, all on free water: from shore to shore, to the icon of Riva and on from the other side of its island. */
         void route() {
             float a = (sy[0] + sy[1]) / 2 + 3, b = (sy[1] + sy[2]) / 2 + 3;
-            int n = 0;
-            n = curve(n, 80, sx[0] + 10 * side(), a - 34, sx[0] + 14 * side(), a + 6, sx[1] - 70 * side(), a - 4, sx[1] - 6 * side(), a + 14);
-            int in = n;
-            n = curve(n, 60, sx[1] - 6 * side(), a + 14, sx[1] + 34 * side(), sy[1] - 10, sx[1] + 34 * side(), sy[1] + 20, sx[1] - 4 * side(), b - 12);
-            curve(n, 80, sx[1] - 4 * side(), b - 12, sx[1] - 50 * side(), b + 10, sx[2] + 90 * side(), b + 4, sx[2] + 14 * side(), b + 2);
-            for (int i = 1; i < POINTS; i++) far[i] = far[i - 1] + (float) Math.hypot(x[i] - x[i - 1], y[i] - y[i - 1]);
-            behind = far[in] / Math.max(1, far[POINTS - 1]);
+            curve(0, sx[0] + 6 * side(), sy[0] + 70, sx[0] + 40 * side(), a + 14, sx[1] - 26 - 74 * side(), a + 6, sx[1] - 26, sy[1] - 52);
+            curve(HALF, sx[1] - 4 * side(), sy[1] + 73, sx[1] - 50 * side(), b + 14, sx[2] + 40 * side(), b + 12, sx[2] - 13, b + 25);
+            for (int i = 1; i < POINTS; i++) far[i] = far[i - 1] + (i == HALF ? 0 : (float) Math.hypot(x[i] - x[i - 1], y[i] - y[i - 1]));
+            first = far[HALF] / Math.max(1, far[POINTS - 1]);
         }
         /** 1 when the first stop is on the left. */
         private float side() { return sx[0] <= sx[1] ? 1 : -1; }
-        private int curve(int from, int count, float ax, float ay, float bx, float by, float cx, float cy, float dx, float dy) {
-            for (int i = 0; i < count; i++) {
-                float f = i / (count - 1f), g = 1 - f;
+        private void curve(int from, float ax, float ay, float bx, float by, float cx, float cy, float dx, float dy) {
+            for (int i = 0; i < HALF; i++) {
+                float f = i / (HALF - 1f), g = 1 - f;
                 x[from + i] = g * g * g * ax + 3 * g * g * f * bx + 3 * g * f * f * cx + f * f * f * dx;
                 y[from + i] = g * g * g * ay + 3 * g * g * f * by + 3 * g * f * f * cy + f * f * f * dy;
             }
-            return from + count;
         }
 
         // What stays still
@@ -144,12 +142,13 @@ final class Voyage extends FrameLayout {
             fill(night ? 0x16cfe0ff : 0x3affffff);
             for (float g = 46; g < high; g += 62) c.drawRect(-half, g, half, g + 1, p);
             for (float g = -half + 40; g < half; g += 62) c.drawRect(g, 0, g + 1, high, p);
-            // Depths around the land.
+            // Depths around the land, all with the outline of their island.
             for (int k = 0; k < 3; k++) for (int i = 0; i < 3; i++) {
                 fill(night ? 0x14a9d6ff : k == 0 ? 0x40ffffff : 0x59ffffff);
-                blob(sx[i], sy[i] + 26, 74 - k * 11, 44 - k * 9, i * 2.1f + k * .5f);
+                blob(sx[i], sy[i] + 31, 73 - k * 8, 39 - k * 7, SEED[i]);
                 c.drawPath(q, p);
             }
+            frame(c);
             // Small waves in the open.
             int ink = Ui.alpha(night ? 0xffcfe0ff : water, night ? .22f : .42f);
             for (int i = 0; i < 26; i++) {
@@ -167,29 +166,47 @@ final class Voyage extends FrameLayout {
                 trace(c, 1.3f, ink);
             }
         }
+        /** The edge of a chart, with its scale. */
+        private void frame(Canvas c) {
+            int ink = Ui.alpha(night ? 0xffcfe0ff : Ui.mix(water, fore, .35f), night ? .20f : .30f);
+            fill(ink);
+            p.setStyle(android.graphics.Paint.Style.STROKE);
+            p.setStrokeWidth(.8f);
+            c.drawRoundRect(-half + 5, 5, half - 5, high - 5, 20, 20, p);
+            p.setStyle(android.graphics.Paint.Style.FILL);
+            for (float g = 46; g < high - 46; g += 62) for (int i = -1; i < 2; i += 2) c.drawRect(i * (half - 6.4f) - 1.4f, g, i * (half - 6.4f) + 1.4f, g + 31, p);
+            for (float g = -half + 40; g < half - 60; g += 62) for (int i = 0; i < 2; i++) c.drawRect(g, i * (high - 12.8f) + 5, g + 31, i * (high - 12.8f) + 7.8f, p);
+        }
         /** A coast line that is never a perfect ellipse. */
         private void blob(float cx, float cy, float a, float b, float seed) {
             q.rewind();
-            for (int i = 0; i <= 40; i++) {
-                double at = i * Math.PI / 20;
-                float k = 1 + .06f * sin((float) at * 3 + seed) + .035f * sin((float) at * 5 - seed * 2);
-                float px = cx + a * k * (float) Math.cos(at), py = cy + b * k * (float) Math.sin(at);
-                if (i == 0) q.moveTo(px, py); else q.lineTo(px, py);
+            float px = 0, py = 0;
+            for (int i = 0; i <= 25; i++) {
+                double at = i * Math.PI / 12;
+                float k = 1 + .045f * sin((float) at * 2 + seed) + .035f * sin((float) at * 3 - seed * 2);
+                float nx = cx + a * k * (float) Math.cos(at), ny = cy + b * k * (float) Math.sin(at);
+                if (i == 1) q.moveTo((px + nx) / 2, (py + ny) / 2); else if (i > 1) q.quadTo(px, py, (px + nx) / 2, (py + ny) / 2);
+                px = nx;
+                py = ny;
             }
             q.close();
         }
         private void island(Canvas c, float cx, float cy, float seed) {
             fill(night ? 0x55cfe0ff : 0xd9ffffff);
-            blob(cx, cy, 51, 19, seed);
+            blob(cx, cy + 2.4f, 52, 19.4f, seed);
             c.drawPath(q, p);
-            fill(lit(0xffd99a72, .1f));
-            blob(cx, cy + 1.6f, 47.6f, 16.4f, seed);
+            // The rock under the sand, in shade away from the light.
+            shader(new LinearGradient(cx - 50, 0, cx + 50, 0, by(0xffb9756c, 0xff33366a), by(0xffe2a47c, 0xff565a92), CLAMP));
+            blob(cx, cy + 3.6f, 48, 15.8f, seed);
             c.drawPath(q, p);
-            fill(lit(0xffffe0ae, .16f));
-            blob(cx, cy - 1, 47, 15.4f, seed);
+            fill(by(0xffffe4b8, 0xff8086b8));
+            blob(cx, cy - 1, 48, 15.2f, seed);
             c.drawPath(q, p);
-            fill(by(0xff8dbd8c, 0xff2c4a62));
-            blob(cx - 5, cy - 4.4f, 36, 9.4f, seed + 1);
+            fill(by(0xff76ad84, 0xff2c4d6a));
+            blob(cx - 3, cy - 3.4f, 39, 10.6f, seed);
+            c.drawPath(q, p);
+            fill(by(0xff93c48f, 0xff375d78));
+            blob(cx + 1, cy - 4.6f, 34, 8.4f, seed);
             c.drawPath(q, p);
         }
         private void pine(Canvas c, float at, float base, float s) {
@@ -206,20 +223,20 @@ final class Voyage extends FrameLayout {
         private void post(Canvas c, float cx, float cy) {
             island(c, cx, cy + 32, .6f);
             pine(c, cx - 31, cy + 30, 1.05f);
-            cypress(c, cx + 34, cy + 29, 25);
+            cypress(c, cx + 41, cy + 29, 24);
             fill(by(0x44503a50, 0x66080a24));
             c.drawOval(cx - 24, cy + 27, cx + 30, cy + 35, p);
-            fill(by(0xff101d44, 0xff0a1028));
+            shader(new LinearGradient(cx - 21, cy, cx + 21, cy - 30, new int[]{by(0xff33447c, 0xff2a3562), by(0xff1b2c5c, 0xff141c40), by(0xffffb18a, 0xff8a6a86)}, new float[]{0, .5f, 1}, CLAMP));
             c.drawRoundRect(cx - 21, cy - 47, cx + 21, cy + 32, 8, 8, p);
-            fill(by(0xffffb18a, 0xff8a6a86));
-            c.drawRoundRect(cx + 19.6f, cy - 40, cx + 21, cy + 25, .7f, .7f, p);
+            fill(by(0xff101d44, 0xff0a1028));
+            c.drawRoundRect(cx - 20.2f, cy - 46.2f, cx + 20.2f, cy + 31.2f, 7.2f, 7.2f, p);
             c.save();
             q.rewind();
             q.addRoundRect(cx - 18.6f, cy - 44.6f, cx + 18.6f, cy + 29.6f, 5.8f, 5.8f, android.graphics.Path.Direction.CW);
             c.clipPath(q);
             fill(u.surface);
             c.drawRect(cx - 19, cy - 45, cx + 19, cy + 30, p);
-            fill(Ui.mix(u.sun, 0xffffffff, .2f));
+            fill(u.sail);
             c.drawCircle(cx - 12.6f, cy - 36.4f, 3, p);
             fill(Ui.alpha(u.ink, .7f));
             c.drawRoundRect(cx - 7, cy - 37.6f, cx + 8, cy - 35.4f, 1.1f, 1.1f, p);
@@ -236,12 +253,15 @@ final class Voyage extends FrameLayout {
         /** The list of apps, standing like a signpost. */
         private void list(Canvas c, float cx, float cy) {
             island(c, cx, cy + 32, 2.2f);
-            cypress(c, cx - 37, cy + 29, 22);
-            house(c, cx + 25, cy + 30, 15, 17, 1);
             fill(by(0x44503a50, 0x66080a24));
-            c.drawOval(cx - 34, cy + 28, cx + 32, cy + 35, p);
-            line(c, cx - 18, cy + 2, cx - 18, cy + 31, 3.4f, by(0xff8a5a5c, 0xff2a2648));
-            line(c, cx + 18, cy + 2, cx + 18, cy + 31, 3.4f, by(0xff8a5a5c, 0xff2a2648));
+            c.drawOval(cx - 36, cy + 27, cx + 30, cy + 33, p);
+            int wood = by(0xff9a6660, 0xff3a3868), dim = by(0xff7a4c55, 0xff262650);
+            for (int i = -1; i < 2; i += 2) {
+                line(c, cx + i * 27, cy + 2, cx + i * 27, cy + 29, 4, dim);
+                line(c, cx + i * 27 + .7f, cy + 2, cx + i * 27 + .7f, cy + 29, 2.4f, wood);
+                bush(c, cx + i * 30, cy + 31, 1);
+            }
+            cat(c, cx + 5, cy + 31);
             fill(by(0x33142050, 0x55060a1e));
             c.drawRoundRect(cx - 47, cy - 37, cx + 49, cy + 12, 13, 13, p);
             fill(u.surface);
@@ -256,13 +276,51 @@ final class Voyage extends FrameLayout {
                 c.drawRoundRect(at - 6, cy - 4.4f, at + 6, cy - 2, 1.2f, 1.2f, p);
             }
         }
+        private void bush(Canvas c, float x, float y, float s) {
+            for (int i = 0; i < 2; i++) {
+                float k = s * (1 - .3f * i), up = y - 2.4f * i * s;
+                fill(i == 0 ? leaf : by(0xff5e9984, 0xff31486e));
+                begin(x + (i * 1.4f - 8) * k, up);
+                q.cubicTo(x - 9 * k, up - 5 * k, x - 4 * k, up - 7 * k, x - 2.4f * k, up - 5.4f * k);
+                q.cubicTo(x - 1 * k, up - 9 * k, x + 5 * k, up - 8 * k, x + 4.6f * k, up - 4.4f * k);
+                q.cubicTo(x + 9 * k, up - 5 * k, x + 9 * k, up - 1 * k, x + 8 * k, up);
+                end(c);
+            }
+        }
+        /** Whoever has always lived here, looking at the sea. */
+        private void cat(Canvas c, float x, float y) {
+            // At night the moon finds one edge of it.
+            if (night) cat(c, x + .9f, y - .5f, 0xffa9b8ee);
+            cat(c, x, y, by(0xff26315f, 0xff10163a));
+        }
+        private void cat(Canvas c, float x, float y, int coat) {
+            fill(coat);
+            begin(x - 3.4f, y);
+            q.cubicTo(x - 4.6f, y - 6, x - 1.6f, y - 7, x - 1.8f, y - 10);
+            q.lineTo(x - 2.2f, y - 14.6f);
+            q.lineTo(x + .2f, y - 13);
+            q.lineTo(x + 2.2f, y - 13);
+            q.lineTo(x + 4.4f, y - 14.6f);
+            q.lineTo(x + 4.4f, y - 10.6f);
+            q.cubicTo(x + 4.2f, y - 8.4f, x + 3.4f, y - 8, x + 3.6f, y - 6);
+            q.lineTo(x + 4, y);
+            end(c);
+            begin(x - 2, y - .8f);
+            q.cubicTo(x - 9, y + .4f, x - 10.6f, y - 4, x - 7.6f, y - 6);
+            trace(c, 1.7f, coat);
+        }
         /** Home, with its light on. */
         private void harbor(Canvas c, float cx, float cy) {
             island(c, cx, cy + 32, 4.4f);
-            cypress(c, cx - 38, cy + 30, 24);
-            house(c, cx - 33, cy + 31, 14, 21, 0);
-            house(c, cx - 19, cy + 32, 13, 17, 2);
-            house(c, cx - 6, cy + 32, 12, 13, 3);
+            cypress(c, cx - 41, cy + 30, 25);
+            // The village fits behind the pictures that are about to arrive.
+            house(c, cx - 25, cy + 27, 11, 20, 0);
+            house(c, cx - 14, cy + 28, 11, 16, 2);
+            house(c, cx - 3, cy + 28, 10, 12, 3);
+            if (night) {
+                shader(new RadialGradient(cx + 29.5f, cy - 18.6f, 20, 0x70ffca65, 0x00ffca65, CLAMP));
+                c.drawCircle(cx + 29.5f, cy - 18.6f, 20, p);
+            }
             fill(lit(0xfffff3dc, .3f));
             shape(c, cx + 25, cy - 12, cx + 34, cy - 12, cx + 37, cy + 32, cx + 22, cy + 32);
             fill(lit(0xffef5f43, .3f));
@@ -284,8 +342,8 @@ final class Voyage extends FrameLayout {
 
         @Override void play(Canvas c, float t, float touch) {
             sheet(c, MAP, -half - 1, -1, half + 1, high + 1);
-            float leg = Lesson.at(t, 1, 2.4f) * behind + Lesson.at(t, 3.7f, 2.7f) * (1 - behind);
-            if (sailing) route(c, t, leg);
+            float leg = Lesson.at(t, 1, 2.4f) * first + Lesson.at(t, 3.7f, 2.7f) * (1 - first);
+            if (sailing) route(c, leg);
             for (int i = 0; i < 3; i++) sheet(c, LAND + i, sx[i] - 62, sy[i] - 54, sx[i] + 62, sy[i] + 60);
 
             // The button on the post.
@@ -331,7 +389,7 @@ final class Voyage extends FrameLayout {
                 sheet(c, PHOTO + i, -16, -20, 18, 21);
                 c.restore();
             }
-            float seal = 1 - Lesson.at(t, .1f, .3f) + Lesson.pop(t, 6.7f);
+            float seal = 1 - Lesson.at(t, .1f, .3f) + Lesson.seal(t, 6.7f);
             if (seal > .01f) {
                 c.save();
                 c.translate(sx[2] + 24, sy[2] + 29);
@@ -340,11 +398,12 @@ final class Voyage extends FrameLayout {
                 fill(u.surface);
                 c.drawPath(q, p);
                 Forms.trace(q, Forms.Kind.SHELL, Forms.Kind.SHELL, 0, 0, 0, 10.6f, 0);
-                fill(u.sun);
+                fill(u.sail);
                 c.drawPath(q, p);
                 glyph(c, tick, 0, 0, 13);
                 c.restore();
             }
+            if (sailing) boat(c, t, leg, ax, ay);
         }
         private void glyph(Canvas c, RivaIcon icon, float cx, float cy, float size) {
             c.save();
@@ -353,28 +412,34 @@ final class Voyage extends FrameLayout {
             icon.draw(c);
             c.restore();
         }
-        private void route(Canvas c, float t, float leg) {
-            float all = far[POINTS - 1], here = leg * all, next = 0;
-            int at = 0;
-            for (int i = 0; i < POINTS; i++) {
-                if (far[i] <= here) at = i;
-                if (far[i] < next) continue;
-                next = far[i] + 8.6f;
-                boolean sailed = far[i] <= here;
-                fill(sailed ? u.sun : Ui.alpha(night ? 0xffcfe0ff : Ui.mix(water, fore, .35f), .5f));
-                c.drawCircle(x[i], y[i], sailed ? 2.1f : 1.7f, p);
+        private void route(Canvas c, float leg) {
+            float here = leg * far[POINTS - 1], next = 0;
+            for (int i = 1; i < POINTS; i++) for (; next <= far[i]; next += 8.8f) {
+                // Not under the hull.
+                if (Math.abs(next - here) < 24) continue;
+                float g = (next - far[i - 1]) / Math.max(.01f, far[i] - far[i - 1]), dx = x[i - 1] + (x[i] - x[i - 1]) * g, dy = y[i - 1] + (y[i] - y[i - 1]) * g;
+                boolean sailed = next <= here;
+                fill(sailed ? u.sail : Ui.alpha(night ? 0xffcfe0ff : Ui.mix(water, fore, .35f), .5f));
+                c.drawCircle(dx, dy, sailed ? 2.1f : 1.7f, p);
             }
-            int to = Math.min(POINTS - 1, at + 1);
-            float f = to == at ? 0 : (here - far[at]) / Math.max(.01f, far[to] - far[at]);
-            float bx = x[at] + (x[to] - x[at]) * f, by = y[at] + (y[to] - y[at]) * f + .7f * sin(t * 2);
-            // The bow turns while the boat is behind the second stop.
-            float turn = side() * (1 - 2 * Lesson.at(leg, behind - .02f, .12f)), going = Math.min(1, 4 * Math.min(leg, 1 - leg));
-            fill(night ? 0x66cfe0ff : 0xccffffff);
-            wave(c, bx - 17, by + .6f, 34, 2.2f);
-            wave(c, bx - 13 - turn * 15 * going, by + 2.6f, 26, 1.6f);
+        }
+        /** In front of everything: it goes into the icon at ax, ay, which is the same boat, and comes out on the other side of the island. */
+        private void boat(Canvas c, float t, float leg, float ax, float ay) {
+            boolean back = t >= 3.6f;
+            float in = back ? 0 : Lesson.at(t, 3.05f, .45f), size = back ? Lesson.spring(t, 3.7f, .8f) : 1 - in, here = leg * far[POINTS - 1];
+            if (size < .02f) return;
+            int at = back ? HALF : 0, end = at + HALF - 1;
+            while (at < end - 1 && far[at + 1] <= here) at++;
+            float f = Math.min(1, (here - far[at]) / Math.max(.01f, far[at + 1] - far[at]));
+            float bx = x[at] + (x[at + 1] - x[at]) * f, by = y[at] + (y[at + 1] - y[at]) * f + .7f * sin(t * 2);
+            float bow = back ? -side() : side(), going = Math.min(1, 4 * Math.min(leg, 1 - leg));
             c.save();
-            c.translate(bx, by);
-            c.scale(Math.abs(turn) < .12f ? .12f : turn, 1);
+            c.translate(bx + (ax - bx) * in, by + (ay - by) * in);
+            c.scale(size, size);
+            fill(Ui.alpha(night ? 0xffcfe0ff : 0xffffffff, by(204, 102) / 255f * (1 - in)));
+            wave(c, -17, .6f, 34, 2.2f);
+            wave(c, -13 - bow * 15 * going, 2.6f, 26, 1.6f);
+            c.scale(bow, 1);
             sail.draw(c, 0, 0, .36f, 1.6f * sin(t * 1.8f) - 2 * going, .3f + .6f * going);
             c.restore();
         }

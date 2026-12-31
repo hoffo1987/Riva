@@ -1,7 +1,7 @@
 <resources>
     <plurals name="motore_links">
-        <item quantity="one">%1$d post in line</item>
-        <item quantity="other">%1$d posts in line</item>
+        <item quantity="one">%1$d post queued</item>
+        <item quantity="other">%1$d posts queued</item>
     </plurals>
     <string name="motore_links_detail">Riva saves them in this order. You can go on with something else.</string>
     <plurals name="motore_links_ask">
@@ -11,27 +11,27 @@
 
     <string name="motore_wifi_title">Waiting for Wi-Fi</string>
     <plurals name="motore_wifi">
-        <item quantity="one">%1$d download waits for Wi-Fi</item>
-        <item quantity="other">%1$d downloads wait for Wi-Fi</item>
+        <item quantity="one">%1$d download waits for\u00A0Wi-Fi</item>
+        <item quantity="other">%1$d downloads wait for\u00A0Wi-Fi</item>
     </plurals>
-    <string name="motore_wifi_detail">This network counts its data. It resumes by itself when Wi-Fi is back.</string>
+    <string name="motore_wifi_detail">This network is metered. Riva resumes by itself when Wi-\u2060Fi is\u00A0back.</string>
     <string name="motore_now">Download now</string>
     <plurals name="motore_unfinished">
         <item quantity="one">%1$d download to finish</item>
         <item quantity="other">%1$d downloads to finish</item>
     </plurals>
-    <string name="motore_unfinished_detail">Android has stopped Riva. Tap to go on.</string>
-    <string name="motore_rest">The site asks for a pause</string>
-    <string name="motore_rest_detail">It tries again by itself in a few minutes.</string>
+    <string name="motore_unfinished_detail">Android stopped Riva. Tap to\u00A0continue.</string>
+    <string name="motore_rest">The site asks you to wait</string>
+    <string name="motore_rest_detail">Riva tries again by itself in a few\u00A0minutes.</string>
     <string name="motore_try">Try now</string>
 
-    <string name="motore_within">Best version within %1$dp, as set in Settings. A larger one exists.</string>
-    <string name="motore_above">There was no version within %1$dp, so this is the smallest one above it.</string>
+    <string name="motore_within">This is the best version within %1$dp, as you chose in Settings. A larger one\u00A0exists.</string>
+    <string name="motore_above">There was no version within %1$dp, so this is the smallest one above\u00A0it.</string>
 
     <string name="motore_sound">Save only the sound</string>
-    <string name="motore_sound_saved">Sound saved next to the video</string>
+    <string name="motore_sound_saved">Sound saved next to the\u00A0video</string>
     <string name="motore_sound_known">This sound is already saved</string>
     <string name="motore_sound_share">Share</string>
-    <string name="motore_sound_none">This video has no sound that can be saved on its own.</string>
-    <string name="motore_sound_full">There is no room for the sound. Free some space, then try again.</string>
+    <string name="motore_sound_none">This video has no sound that can be saved on its\u00A0own.</string>
+    <string name="motore_sound_full">There is no space for the sound. Free up space, then try\u00A0again.</string>
 </resources>

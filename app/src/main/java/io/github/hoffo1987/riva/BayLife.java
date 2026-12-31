@@ -20,7 +20,7 @@ final class BayLife extends BayInk {
     private final float w, line, k, clear;
     private final int bird, birdLight, accent, seed;
     private final LinearGradient ray, skin;
-    private final RadialGradient lamp, warm, lime;
+    private final RadialGradient lamp, warm, lime, smoke;
     private final RadialGradient[] bursts = new RadialGradient[SHELLS.length];
     /** Direction of the light seen from above: across the bay and away from us. */
     float beamX, beamY, beam;
@@ -44,6 +44,7 @@ final class BayLife extends BayInk {
         lamp = new RadialGradient(0, 0, 1, new int[]{0xffffffff, 0xd9fff0bd, 0x55ffcf74, 0x00ffb765}, new float[]{0, .12f, .4f, 1}, CLAMP);
         warm = glow(0xffffa844);
         lime = glow(0xffd8ff7a);
+        smoke = glow(Ui.mix(sun.lit, sun.shade, night ? .5f : .18f));
         for (int i = 0; i < bursts.length; i++) bursts[i] = glow(spark(i));
     }
 
@@ -173,7 +174,8 @@ final class BayLife extends BayInk {
         float f = (age - rise) / 1.65f, open = 1 - (1 - f) * (1 - f) * (1 - f), fade = 1 - ease(.45f, 1, f), r = s[3] * open;
         light(c, x, y, s[3] * 1.5f, bursts[index], .34f * (1 - ease(0, .4f, f)));
         for (int ring = 0; ring < 2; ring++) for (int i = 0; i < 18; i++) {
-            float a = (i + ring * .5f) * 2 * PI / 18, far = r * (ring == 0 ? 1 : .58f), fall = 11 * f * f;
+            // No two sparks fly equally far, and the farther they are the more they hang.
+            float a = (i + ring * .5f + .5f * seed(i + 37 * index)) * 2 * PI / 18, far = r * (ring == 0 ? .80f + .28f * seed(i + 19 * index) : .40f + .26f * seed(i + 11 * index)), fall = (12 + 12 * seed(i + 5 * index)) * f * f;
             float dx = (float) Math.cos(a), dy = sin(a), spark = .6f + .4f * sin(age * 31 + i * 2.7f);
             float near = Math.max(0, far - s[3] * (.42f - .30f * f));
             // The tail stays higher than the head while the spark falls.
@@ -301,21 +303,20 @@ final class BayLife extends BayInk {
         }
     }
     private void smoke(Canvas c, float t, float wind) {
-        int color = Ui.mix(sun.lit, sun.shade, night ? .5f : .18f);
         for (int i = 0; i < 6; i++) {
             float f = (t * .115f + i / 6f) % 1, x = (22.6f + 17 * f * f + 2.6f * sin(f * 7 - t * .7f) * f + 20 * wind * f * f) * k, y = line - (41 + 32 * f) * k;
-            fill(color, .46f * sin(PI * Math.min(1, f * 1.12f)) * (1 - f * .55f));
-            c.drawCircle(x, y, (1 + 4.1f * f) * k, p);
+            light(c, x, y, (1.8f + 7.6f * f) * k, smoke, .62f * sin(PI * Math.min(1, .06f + f * 1.06f)) * (1 - f * .6f));
         }
     }
     private void laundry(Canvas c, float t, float wind) {
-        float x = 45 * k, y = line - 7.4f * k;
-        line(c, x, y, x + 7.2f * k, y + .5f * k, .35f, Ui.alpha(coastInk(), .8f));
+        // Across the alley, from one house to the other.
+        float x = 48.8f * k, y = line - 13.6f * k;
+        line(c, x, y, x + 7 * k, y + .3f * k, .35f, Ui.alpha(coastInk(), .8f));
         for (int i = 0; i < 3; i++) {
-            float at = x + (.7f + 2.2f * i) * k, sway = (.35f * sin(t * 2.6f + i) + 1.3f * wind) * k, drop = (i == 1 ? 3.6f : 2.8f) * k;
+            float at = x + (.75f + 1.95f * i) * k, sway = (.3f * sin(t * 2.6f + i) + 1.1f * wind) * k, drop = (i == 1 ? 3.8f : i == 0 ? 3 : 2.2f) * k;
             fill(Ui.mix(i == 0 ? 0xffffffff : i == 1 ? 0xffff8a70 : 0xff8ecbe0, sun.veil, sun.cover));
-            begin(at, y + .2f * k); path.lineTo(at + 1.7f * k, y + .3f * k);
-            path.lineTo(at + 1.7f * k + sway, y + drop); path.lineTo(at + sway, y + drop); finish(c);
+            begin(at, y + .1f * k); path.lineTo(at + 1.6f * k, y + .2f * k);
+            path.lineTo(at + 1.6f * k + sway, y + drop); path.lineTo(at + sway, y + drop); finish(c);
         }
     }
     private int coastInk() { return night ? 0xff10173c : 0xff2a3f63; }
@@ -323,8 +324,8 @@ final class BayLife extends BayInk {
     /** Two garlands run down from the bell tower, wave for a while and are pulled in again. */
     private void flags(Canvas c, float t, float party) {
         float out = ease(.1f, 1.1f, party) * (1 - ease(PARTY - .9f, PARTY, party));
-        garland(c, t, out, 45.5f, -62, 117, -3, 13, 12);
-        garland(c, t, out, 45.5f, -62, 9, -30, 9, 7);
+        garland(c, t, out, 45.5f, -65, 121, -4.6f, 13, 12);
+        garland(c, t, out, 45.5f, -65, 9, -36, 9, 7);
     }
     private void garland(Canvas c, float t, float out, float x, float y, float endX, float endY, float sag, int count) {
         for (int i = 0; i < count; i++) {
@@ -378,7 +379,7 @@ final class BayLife extends BayInk {
         c.restore();
         if (glare > .05f || party >= 0 && party < 1.4f) {
             fill(0xffffffff, Math.min(1, glare + flash * 2.4f));
-            glint(c, x, y, (10 + 15 * glare + 30 * flash) * k);
+            glint(c, x, y, (10 + 15 * glare + (night ? 30 : 12) * flash) * k);
         }
     }
 }

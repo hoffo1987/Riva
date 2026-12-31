@@ -51,9 +51,9 @@ Serve Android 10 o successivo, su un dispositivo a 64 bit. Scarica l'APK dalle [
 
 | File | Per |
 | --- | --- |
-| `Riva-3.1.0-arm64-v8a.apk` | quasi tutti i telefoni e i tablet |
-| `Riva-3.1.0-x86_64.apk` | emulatori e dispositivi con processore Intel o AMD |
-| `Riva-3.1.0-universal.apk` | entrambi, se non sai quale scegliere. È più grande |
+| `Riva-3.2.0-arm64-v8a.apk` | quasi tutti i telefoni e i tablet |
+| `Riva-3.2.0-x86_64.apk` | emulatori e dispositivi con processore Intel o AMD |
+| `Riva-3.2.0-universal.apk` | entrambi, se non sai quale scegliere. È più grande |
 
 La prima volta Android chiede il permesso di installare app dal browser o dal gestore dei file. Per sapere quando esce una versione, aggiungi `https://github.com/hoffo1987/Riva` a [Obtainium](https://github.com/ImranR98/Obtainium): Riva non cerca da sola i propri aggiornamenti, a meno che tu non tocchi la versione nelle preferenze, sotto Aiuto.
 
@@ -70,10 +70,10 @@ f4adcd07f6ff4462336bc7396aa36a0450daeba85ea4e7a9cb86247e7b7696a0
 Con gli Android SDK Build Tools:
 
 ```
-apksigner verify --print-certs Riva-3.1.0-arm64-v8a.apk
+apksigner verify --print-certs Riva-3.2.0-arm64-v8a.apk
 ```
 
-`SHA256SUMS`, accanto agli APK, contiene l'impronta di ciascuno. Su Linux e macOS usa `sha256sum --check --ignore-missing SHA256SUMS`, su Windows `Get-FileHash Riva-3.1.0-arm64-v8a.apk`.
+`SHA256SUMS`, accanto agli APK, contiene l'impronta di ciascuno. Su Linux e macOS usa `sha256sum --check --ignore-missing SHA256SUMS`, su Windows `Get-FileHash Riva-3.2.0-arm64-v8a.apk`.
 
 ## Permessi
 

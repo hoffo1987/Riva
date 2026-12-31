@@ -2,6 +2,7 @@ package io.github.hoffo1987.riva;
 
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.graphics.Typeface;
 import android.net.Uri;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -27,18 +28,15 @@ final class Licenses {
     private Licenses() {}
 
     static void open(MainActivity a) {
-        new Guide.Page(a, R.string.licenses_title, into -> {
+        new Guide.Page(a, R.string.licenses_title, 640, into -> {
             Ui u = a.ui;
-            u.add(into, u.text(R.string.licenses_lead, 14.5f, false, u.muted));
-            u.gap(into, 20);
+            u.add(into, u.body(R.string.licenses_lead));
+            u.gap(into, 24);
             List<Part> parts = parts(a);
             View[] rows = new View[parts.size()];
             for (int i = 0; i < rows.length; i++) {
                 Part p = parts.get(i);
-                rows[i] = u.setting(null, null, p.name, p.version.isEmpty() ? p.license : a.getString(R.string.licenses_row, p.version, p.license),
-                        null, () -> show(a, p));
-                u.pad(rows[i], 20, 12, 18, 12);
-                rows[i].setMinimumHeight(u.dp(64));
+                rows[i] = u.setting(null, null, name(a, p.name), about(a, p), null, () -> show(a, p));
             }
             u.add(into, u.group(rows));
         }).open();
@@ -61,19 +59,46 @@ final class Licenses {
         return all;
     }
 
+    // The list is in English, the language of the licenses. Names and terms stay as they are, the words around them do not.
+
+    private static final String FONT = ", Modified Version with a 600 weight made from 400 and 700", WITHIN = "Software incorporated in Python, with ",
+            OTHERS = " and others", FREE = "Public domain";
+    private static String name(MainActivity a, String name) {
+        return name.startsWith(WITHIN) ? a.getString(R.string.licenses_python, name.substring(WITHIN.length())) : name;
+    }
+    private static String terms(MainActivity a, String terms) {
+        if (terms.equals("Several")) return a.getString(R.string.licenses_several);
+        if (terms.endsWith(OTHERS)) return a.getString(R.string.licenses_others, terms.substring(0, terms.length() - OTHERS.length()));
+        return terms.replace(FREE, a.getString(R.string.licenses_public));
+    }
+    /** Version and terms, on one line. */
+    private static String about(MainActivity a, Part p) {
+        String version = p.version;
+        if (version.startsWith("in Python ")) version = a.getString(R.string.licenses_inside, version.substring(10));
+        if (version.endsWith(FONT)) version = a.getString(R.string.licenses_font, version.substring(0, version.length() - FONT.length()));
+        return version.isEmpty() ? terms(a, p.license) : a.getString(R.string.licenses_row, version, terms(a, p.license));
+    }
+
     private static void show(MainActivity a, Part p) {
         Ui u = a.ui;
         String text;
         try { text = read(a, p.file); }
         catch (IOException absent) { a.snack(R.string.licenses_missing); return; }
         LinearLayout box = u.col();
-        u.add(box, u.title(p.name, 22));
-        u.gap(box, 5);
-        u.add(box, u.text(p.license, 14, false, u.muted));
+        u.add(box, u.section(name(a, p.name)));
+        u.gap(box, 8);
+        u.add(box, u.body(about(a, p)));
+        if (p.version.endsWith(FONT)) {
+            u.gap(box, 12);
+            u.add(box, u.text(R.string.licenses_font_more, 14, false, u.ink));
+        }
+        u.gap(box, 4);
         // One view for each block of text: a single one of forty thousand characters takes too long to lay out.
-        for (String block : text.trim().split("\\n\\s*\\n")) {
-            u.gap(box, 13);
-            TextView t = u.text(flow(block), 14, false, u.ink);
+        for (String block : text.replaceAll("^\\s*\\n|\\s+$", "").split("\\n\\s*\\n")) {
+            u.gap(box, 12);
+            TextView t = u.text(flow(block), 12, false, u.ink);
+            t.setTypeface(Typeface.MONOSPACE);
+            t.setLineSpacing(0, 1.3f);
             t.setTextIsSelectable(true);
             u.add(box, t);
         }
@@ -84,17 +109,19 @@ final class Licenses {
         a.sheet(p.name, box, site, null);
     }
 
-    /** These files are wrapped for a terminal. The words stay, the line ends that only cut a sentence go. */
+    /** These files are wrapped for a terminal. The words stay, the line ends that only cut a sentence go. Tables stay as they are. */
     private static String flow(String block) {
+        for (String line : block.split("\n")) if (line.trim().matches(".*\\S {4,}\\S.*|.*\\|.*\\|.*")) return block;
         StringBuilder out = new StringBuilder();
         int last = 0;
         for (String raw : block.split("\n")) {
             String line = raw.trim();
-            boolean table = line.contains("    ");
-            boolean joins = last > 48 && !table && !line.matches("(?:[-*=•]|\\(?[0-9a-z]{1,3}[.)]) .*|[-=*]{4,}.*");
+            boolean joins = last > 48 && !line.matches("(?:[-*=•]|\\(?[0-9a-z]{1,3}[.)]) .*|[-=*]{4,}.*");
             if (out.length() > 0) out.append(joins ? ' ' : '\n');
-            out.append(line);
-            last = table || line.matches("[-=*]{4,}") ? 0 : line.length();
+            // A rule of eighty signs would break into a line and a stump.
+            boolean rule = line.matches("[-=*]{4,}");
+            out.append(rule && line.length() > 24 ? line.substring(0, 24) : line);
+            last = rule ? 0 : line.length();
         }
         return out.toString();
     }

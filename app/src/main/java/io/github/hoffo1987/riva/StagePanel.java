@@ -15,7 +15,6 @@ import android.icu.text.MeasureFormat;
 import android.icu.util.Measure;
 import android.icu.util.MeasureUnit;
 import android.text.format.DateUtils;
-import android.text.format.Formatter;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.VelocityTracker;
@@ -40,7 +39,7 @@ final class StagePanel extends ViewGroup implements StageWave.Reel {
     enum Drawer { NONE, DETAILS, MORE }
 
     private static final float[] SPEEDS = {.5f, 1, 1.25f, 1.5f, 2};
-    private static final float ROUND = 28, TIGHT = 6;
+    private static final float ROUND = 28, TIGHT = 4, SEAM = 4;
 
     private final Stage s;
     private final MainActivity a;
@@ -53,7 +52,7 @@ final class StagePanel extends ViewGroup implements StageWave.Reel {
     private final LinearLayout head;
     private final TextView name, source, count;
     private final StageCells tools;
-    private final StageCells.Cell heart, info, more;
+    private final StageCells.Cell heart, info, more, bin;
     private final LinearLayout reel;
     private final Play play;
     private final StageWave wave;
@@ -65,6 +64,8 @@ final class StagePanel extends ViewGroup implements StageWave.Reel {
     Drawer open = Drawer.NONE;
     private float rise, veil;
     private boolean hidden;
+    /** The counter stands below the title, because the two do not fit in one line. */
+    private boolean under;
 
     StagePanel(Stage s) {
         super(s.a);
@@ -77,33 +78,32 @@ final class StagePanel extends ViewGroup implements StageWave.Reel {
         film = new Swell(a.ui.fx, 0, .86, 460, .002f, v -> { place(); paint(); });
 
         head = u.row();
-        ImageView close = u.icon("close", t.ink, 22);
+        ImageView close = u.icon("close", t.ink, 24);
         close.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
         close.setContentDescription(a.getText(R.string.viewer_close));
         close.setTooltipText(a.getText(R.string.viewer_close));
         close.setBackground(piece(ROUND, TIGHT, TIGHT, ROUND, true));
-        t.press(close, 24, () -> s.close(0));
-        head.addView(close, new LinearLayout.LayoutParams(u.dp(54), Ui.M));
-        u.gap(head, 3);
+        t.press(close, 28, () -> s.close(0));
+        head.addView(close, new LinearLayout.LayoutParams(u.dp(56), Ui.M));
+        u.gap(head, 4);
         LinearLayout words = u.col();
         words.setGravity(Gravity.CENTER_VERTICAL);
-        words.setMinimumHeight(u.dp(54));
+        words.setMinimumHeight(u.dp(56));
         words.setBackground(piece(TIGHT, ROUND, ROUND, TIGHT, true));
         u.pad(words, 16, 7, 20, 7);
         name = u.one("", 16, true, t.ink);
-        source = u.one("", 12.5f, false, t.muted);
+        source = u.one("", 12, false, t.muted);
         words.addView(name, Ui.W, Ui.W);
-        u.gap(words, 1);
+        u.gap(words, 2);
         words.addView(source, Ui.W, Ui.W);
-        t.press(words, 24, () -> s.drawer(Drawer.DETAILS));
+        t.press(words, 28, () -> s.drawer(Drawer.DETAILS));
         head.addView(words, new LinearLayout.LayoutParams(0, Ui.W, 1));
         addView(head);
 
-        count = u.one("", 13.5f, true, t.ink);
+        count = u.one("", 14, true, t.ink);
         count.setBackground(u.shape(t.panel, 20));
-        count.setMinHeight(u.dp(36));
-        count.setFontFeatureSettings("tnum");
-        u.pad(count, 14, 4, 14, 4);
+        count.setMinHeight(u.dp(40));
+        u.pad(count, 16, 4, 16, 4);
         addView(count);
 
         reel = u.row();
@@ -111,31 +111,37 @@ final class StagePanel extends ViewGroup implements StageWave.Reel {
         play = new Play();
         t.press(play, 28, s::toggle);
         // Its own shape moves: only the ring stays, the shape itself answers the finger.
-        play.setForeground(t.hit(20, false));
+        play.setForeground(t.hit(28, false));
         play.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
         u.add(reel, play, flat ? 48 : 54, flat ? 48 : 54);
         wave = new StageWave(a, t, this);
-        elapsed = figure();
-        total = figure();
-        silent = u.one("", 12.5f, false, t.muted);
+        elapsed = u.one("0:00", 12, true, t.muted);
+        elapsed.setEllipsize(null);
+        total = u.one("0:00", 12, true, t.muted);
+        total.setEllipsize(null);
+        silent = u.one("", 12, false, t.muted);
         silent.setGravity(Gravity.CENTER);
+        u.pad(silent, 6, 0, 6, 0);
         speaker = new Speaker();
         sound = new ImageView(a);
         sound.setImageDrawable(speaker);
         sound.setScaleType(ImageView.ScaleType.CENTER);
-        t.press(sound, 24, () -> s.mute());
+        t.press(sound, 28, () -> s.mute());
+        LinearLayout line = flat ? u.row() : u.col();
+        // Time runs from left to right in every language: the two ends stay under the ends of the wave.
+        line.setLayoutDirection(LAYOUT_DIRECTION_LTR);
         if (flat) {
             u.gap(reel, 14);
-            reel.addView(elapsed, Ui.W, Ui.W);
-            u.gap(reel, 6);
-            u.flex(reel, wave);
-            u.gap(reel, 6);
-            reel.addView(total, Ui.W, Ui.W);
+            line.addView(elapsed, Ui.W, Ui.W);
+            u.gap(line, 6);
+            u.flex(line, wave);
+            u.gap(line, 6);
+            line.addView(total, Ui.W, Ui.W);
+            u.flex(reel, line);
             u.gap(reel, 10);
             reel.addView(silent, Ui.W, Ui.W);
         } else {
             u.gap(reel, 8);
-            LinearLayout line = u.col();
             u.add(line, wave);
             LinearLayout times = u.row();
             u.pad(times, 5, 0, 5, 3);
@@ -157,16 +163,17 @@ final class StagePanel extends ViewGroup implements StageWave.Reel {
         addView(tray);
 
         tools = new StageCells(a, t.panel, t.raised, t.tint, 60);
-        tools.add("share", t.ink, a.getText(R.string.viewer_share), s::share);
-        heart = tools.add("heart", t.ink, a.getText(R.string.viewer_like), s::like);
-        tools.add("trash", t.ink, a.getText(R.string.viewer_delete), s::delete);
-        info = tools.add("info", t.ink, a.getText(R.string.viewer_details), () -> s.drawer(Drawer.DETAILS));
-        more = tools.add("more", t.ink, a.getText(R.string.viewer_more), () -> s.drawer(Drawer.MORE));
+        tool("share", R.string.viewer_share, R.string.viewer_share, t.ink, s::share);
+        heart = tool("heart", R.string.viewer_like, R.string.archive_like, t.ink, s::like);
+        info = tool("info", R.string.viewer_details, R.string.viewer_details, t.ink, () -> s.drawer(Drawer.DETAILS));
+        more = tool("more", R.string.viewer_more, R.string.viewer_more, t.ink, () -> s.drawer(Drawer.MORE));
+        // What takes the file away is last and by itself, out of the way of the thumb that shares and goes on.
+        bin = tool("trash", R.string.viewer_delete, R.string.viewer_delete, t.bin, s::delete);
+        tools.apart();
         addView(tools);
 
-        bubble = u.one("", 15.5f, true, t.onAccent);
-        bubble.setFontFeatureSettings("tnum");
-        bubble.setBackground(u.shape(t.accent, 18));
+        bubble = u.one("", 16, true, t.onAccent);
+        bubble.setBackground(u.shape(t.accent, 20));
         bubble.setGravity(Gravity.CENTER);
         u.pad(bubble, 14, 7, 14, 8);
         bubble.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -175,17 +182,14 @@ final class StagePanel extends ViewGroup implements StageWave.Reel {
         paint();
     }
 
-    private TextView figure() {
-        TextView v = u.one("0:00", 12.5f, true, t.muted);
-        v.setEllipsize(null);
-        v.setFontFeatureSettings("tnum");
-        return v;
+    private StageCells.Cell tool(String icon, int spoken, int name, int color, Runnable click) {
+        return tools.add(icon, color, a.getText(spoken), a.getText(name), t.muted, click);
     }
 
     /** Corners in dp from the top left, mirrored for right to left scripts when asked. */
     private GradientDrawable piece(float tl, float tr, float br, float bl, boolean mirror) {
         GradientDrawable d = u.shape(t.panel, 0);
-        boolean flip = mirror && a.getResources().getConfiguration().getLayoutDirection() == LAYOUT_DIRECTION_RTL;
+        boolean flip = mirror && rtl();
         corners(d, flip ? tr : tl, flip ? tl : tr, flip ? bl : br, flip ? br : bl);
         return d;
     }
@@ -218,7 +222,7 @@ final class StagePanel extends ViewGroup implements StageWave.Reel {
         float to = item.video && !s.page().failed ? 1 : 0;
         if (to == 1) {
             reel.setVisibility(VISIBLE);
-            total.setText(clock(item.duration));
+            length(item.duration);
             elapsed.setText(clock(0));
         }
         if (move && isLaidOut()) film.to(to, 0, this::rested); else { film.jump(to); rested(); }
@@ -227,15 +231,18 @@ final class StagePanel extends ViewGroup implements StageWave.Reel {
     private void rested() { if (film.value == 0) reel.setVisibility(GONE); }
 
     static String title(Context c, Library.Item item) {
-        return item.author.isEmpty() ? c.getString(item.video ? R.string.viewer_video : R.string.viewer_photo) : "@" + item.author;
+        return item.author.isEmpty() ? c.getString(item.video ? R.string.viewer_video : R.string.viewer_photo) : Say.who(item.author);
     }
 
     void like(boolean on, boolean move) {
-        if (move) u.swap((ImageView) heart.face, on ? "liked" : "heart", on ? t.accent : t.ink, 24);
-        else heart.icon(on ? "liked" : "heart", on ? t.accent : t.ink);
+        if (move) u.swap((ImageView) heart.face, on ? "liked" : "heart", on ? t.sail : t.ink, 24);
+        else heart.icon(on ? "liked" : "heart", on ? t.sail : t.ink);
         heart.setContentDescription(a.getText(on ? R.string.viewer_unlike : R.string.viewer_like));
-        heart.choose(on, move);
-        if (move) u.fx.icon(heart.face, on);
+        // The full heart is enough: the round shape is left to the drawer that is open.
+        heart.setSelected(on);
+        if (!move) return;
+        u.fx.icon(heart.face, on);
+        if (on) heart.splash(t.sail);
     }
 
     /** The player has changed. */
@@ -247,13 +254,10 @@ final class StagePanel extends ViewGroup implements StageWave.Reel {
             play.setContentDescription(verb);
             play.setTooltipText(verb);
         }
-        String all = clock(v.duration());
-        if (!all.contentEquals(total.getText())) {
-            total.setText(all);
-            elapsed.setMinWidth(Math.round(total.getPaint().measureText(all)));
-        }
+        length(v.duration());
         boolean mute = v.known && !v.sound;
-        silent.setText(mute ? a.getText(R.string.viewer_silent) : "");
+        // Between two very large times there is no room for it. The details say it too.
+        silent.setText(mute && u.widthDp() / u.fontScale >= 200 ? a.getText(R.string.viewer_silent) : "");
         if (flat) silent.setVisibility(mute ? VISIBLE : GONE);
         sound.setVisibility(mute ? GONE : VISIBLE);
         speaker.mute(StageVideo.muted, isLaidOut());
@@ -261,6 +265,17 @@ final class StagePanel extends ViewGroup implements StageWave.Reel {
         sound.setContentDescription(label);
         sound.setTooltipText(label);
         wave.wake();
+    }
+
+    /** The time that runs has the room of the longest one from the start: the figures keep their own width, and nothing beside them moves. */
+    private void length(long ms) {
+        String all = clock(ms);
+        if (all.contentEquals(total.getText())) return;
+        total.setText(all);
+        // The widest figure of DM Sans.
+        String widest = all.replaceAll("\\p{Nd}", "0");
+        elapsed.setMinWidth((int) Math.ceil(elapsed.getPaint().measureText(widest)));
+        bubble.setMinWidth((int) Math.ceil(bubble.getPaint().measureText(widest)) + bubble.getPaddingLeft() + bubble.getPaddingRight());
     }
 
     void show(boolean value, boolean move) {
@@ -301,6 +316,8 @@ final class StagePanel extends ViewGroup implements StageWave.Reel {
             v.setAlpha(seen);
             v.setTranslationY(-up);
         }
+        // The picture above the drawer needs that line.
+        if (under) count.setAlpha(seen * (1 - lift));
         tools.setAlpha(seen);
         tools.setTranslationY(up);
         tray.setAlpha(seen);
@@ -320,11 +337,12 @@ final class StagePanel extends ViewGroup implements StageWave.Reel {
         float above = ROUND + (TIGHT - ROUND) * Math.max(lift, flat ? 0 : roll), beside = flat ? ROUND + (TIGHT - ROUND) * roll : ROUND;
         float start = flat ? Math.min(above, beside) : above;
         boolean rtl = rtl();
-        tools.corners(rtl ? above : start, rtl ? start : above, rtl ? beside : ROUND, rtl ? ROUND : beside);
+        tools.corners(rtl ? above : start, rtl ? start : above, rtl ? beside : ROUND, rtl ? ROUND : beside, above);
         GradientDrawable d = (GradientDrawable) reel.getBackground();
         if (d == null) reel.setBackground(flat ? piece(ROUND, TIGHT, TIGHT, ROUND, true) : piece(ROUND, ROUND, TIGHT, TIGHT, false));
     }
-    private boolean rtl() { return getLayoutDirection() == LAYOUT_DIRECTION_RTL; }
+    /** From the configuration: the view itself does not know before it is attached, and it is painted before. */
+    private boolean rtl() { return a.getResources().getConfiguration().getLayoutDirection() == LAYOUT_DIRECTION_RTL; }
 
     // Layout
 
@@ -347,13 +365,17 @@ final class StagePanel extends ViewGroup implements StageWave.Reel {
         int free = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED), room = w - safe.left - safe.right - 2 * side();
         count.measure(free, free);
         int used = count.getVisibility() == GONE ? 0 : count.getMeasuredWidth() + u.dp(10);
-        head.measure(MeasureSpec.makeMeasureSpec(Math.min(room - used, u.dp(420)), MeasureSpec.AT_MOST), free);
+        // Beside a large counter only three letters of a name would be left.
+        boolean below = used > 0 && room - used < u.dp(96 + 84 * u.fontScale);
+        // With the drawer up its place decides if it can be seen.
+        if (below != under) { under = below; paint(); }
+        head.measure(MeasureSpec.makeMeasureSpec(Math.min(under ? room : room - used, u.dp(420)), MeasureSpec.AT_MOST), free);
         tools.measure(MeasureSpec.makeMeasureSpec(toolsWidth(), MeasureSpec.EXACTLY), free);
-        int rw = flat ? bodyWidth() - toolsWidth() - u.dp(3) : bodyWidth();
+        int rw = flat ? bodyWidth() - toolsWidth() - u.dp(SEAM) : bodyWidth();
         reel.measure(MeasureSpec.makeMeasureSpec(rw, MeasureSpec.EXACTLY), free);
         tools.least = flat ? reel.getMeasuredHeight() : 0;
         if (flat && tools.least > tools.getMeasuredHeight()) tools.measure(MeasureSpec.makeMeasureSpec(toolsWidth(), MeasureSpec.EXACTLY), free);
-        int above = h - safe.bottom - foot() - tools.getMeasuredHeight() - u.dp(3) - safe.top - u.dp(8);
+        int above = h - safe.bottom - foot() - tools.getMeasuredHeight() - u.dp(SEAM) - safe.top - u.dp(8);
         tray.limit = flat ? above : Math.min(above, Math.round((h - safe.top - safe.bottom) * .56f));
         tray.measure(MeasureSpec.makeMeasureSpec(toolsWidth(), MeasureSpec.EXACTLY), free);
         bubble.measure(free, free);
@@ -364,7 +386,7 @@ final class StagePanel extends ViewGroup implements StageWave.Reel {
         int top = safe.top + u.dp(8), left = safe.left + side(), right = getWidth() - safe.right - side();
         boolean rtl = rtl();
         int hw = head.getMeasuredWidth(), hh = head.getMeasuredHeight(), cw = count.getMeasuredWidth(), ch = count.getMeasuredHeight();
-        int hx = rtl ? right - hw : left, cx = rtl ? left : right - cw, cy = top + (hh - ch) / 2;
+        int hx = rtl ? right - hw : left, cx = rtl == under ? right - cw : left, cy = under ? top + hh + u.dp(6) : top + (hh - ch) / 2;
         head.layout(hx, top, hx + hw, top + hh);
         count.layout(cx, cy, cx + cw, cy + ch);
         place();
@@ -381,7 +403,7 @@ final class StagePanel extends ViewGroup implements StageWave.Reel {
         tools.layout(tx, bottom - th, tx + tw, bottom);
         int rw = reel.getMeasuredWidth(), rh = reel.getMeasuredHeight();
         int rx = flat && rtl ? x + wide - rw : x;
-        int floor = bottom - th - u.dp(3), rb = flat ? bottom - (th - rh) / 2 : floor;
+        int floor = bottom - th - u.dp(SEAM), rb = flat ? bottom - (th - rh) / 2 : floor;
         if (flat) reel.layout(rx, bottom - Math.max(th, rh), rx + rw, bottom);
         else reel.layout(rx, rb - rh, rx + rw, rb);
         int full = tray.getMeasuredHeight(), seen = Math.round(full * Math.max(0, rise));
@@ -400,7 +422,7 @@ final class StagePanel extends ViewGroup implements StageWave.Reel {
             float low = film.target > 0 ? reel.getTop() - gap : getHeight() - safe.bottom - side();
             out.set(rtl ? tools.getLeft() + tw + gap : start, top, rtl ? end : tools.getLeft() - gap, low);
         } else out.set(safe.left + side(), top, getWidth() - safe.right - side(),
-                tools.getTop() - u.dp(3) - tray.getMeasuredHeight() - gap);
+                tools.getTop() - u.dp(SEAM) - tray.getMeasuredHeight() - gap);
         if (out.height() < u.dp(40)) out.bottom = out.top + u.dp(40);
     }
     /** Where a line of text can float without covering a control. */
@@ -410,8 +432,7 @@ final class StagePanel extends ViewGroup implements StageWave.Reel {
     }
     /** Center of the delete button. */
     void bin(float[] out) {
-        View v = tools.getChildAt(2);
-        out[0] = tools.getLeft() + v.getLeft() + v.getWidth() / 2f;
+        out[0] = tools.getLeft() + bin.getLeft() + bin.getWidth() / 2f;
         out[1] = tools.getTop() + tools.getHeight() / 2f;
     }
 
@@ -430,8 +451,7 @@ final class StagePanel extends ViewGroup implements StageWave.Reel {
         s.video.seek(ms);
         bubble.setText(clock(ms));
         bubble.measure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
-        View line = (View) wave.getParent();
-        float center = reel.getLeft() + wave.getLeft() + (line == reel ? 0 : line.getLeft()) + x, half = bubble.getMeasuredWidth() / 2f;
+        float center = reel.getLeft() + ((View) wave.getParent()).getLeft() + wave.getLeft() + x, half = bubble.getMeasuredWidth() / 2f;
         bubble.layout(0, bubble.getTop(), bubble.getMeasuredWidth(), bubble.getBottom());
         bubble.setTranslationX(Math.max(safe.left + u.dp(6), Math.min(getWidth() - safe.right - u.dp(6) - 2 * half, center - half)));
         if (bubble.getTag() != null) return;
@@ -476,13 +496,13 @@ final class StagePanel extends ViewGroup implements StageWave.Reel {
         if (!item.caption.isEmpty()) {
             u.gap(box, 4);
             TextView text = u.text(item.caption.trim(), 16, false, t.ink);
-            text.setLineSpacing(0, 1.24f);
+            text.setLineSpacing(0, Digits.AIRY);
             text.setTextIsSelectable(true);
             text.setHighlightColor(Ui.alpha(t.accent, .35f));
             u.add(box, text);
-            u.gap(box, 14);
+            u.gap(box, 12);
         }
-        if (!item.author.isEmpty()) fact(box, R.string.viewer_author, "@" + item.author).setTextIsSelectable(true);
+        if (!item.author.isEmpty()) fact(box, R.string.viewer_author, Say.who(item.author)).setTextIsSelectable(true);
         fact(box, R.string.viewer_site, "Import".equals(item.origin) ? a.getText(R.string.viewer_imported_long) : item.origin);
         if (item.sequence != null) fact(box, R.string.viewer_in_post,
                 a.getString(R.string.viewer_place, item.sequence.index, item.sequence.count));
@@ -493,11 +513,11 @@ final class StagePanel extends ViewGroup implements StageWave.Reel {
             fact(box, R.string.viewer_length, s.video.known && !s.video.sound ? d + ", " + a.getString(R.string.viewer_silent_in) : d);
         }
         int w = item.width > 0 ? item.width : s.page().sourceWidth, h = item.height > 0 ? item.height : s.page().sourceHeight;
-        if (w > 0 && h > 0) fact(box, R.string.viewer_pixels, a.getString(R.string.viewer_by, w, h));
+        if (w > 0 && h > 0) fact(box, R.string.viewer_pixels, a.getString(R.string.viewer_by, w, h)).setTextDirection(View.TEXT_DIRECTION_LTR);
         String mime = item.mime == null ? "" : item.mime, kind = mime.substring(mime.indexOf('/') + 1).toUpperCase(Locale.ROOT);
         String codec = item.video ? s.video.format() : "";
         if (!kind.isEmpty()) fact(box, R.string.viewer_format, codec.isEmpty() ? kind : kind + ", " + codec);
-        if (item.bytes > 0) fact(box, R.string.viewer_size, Formatter.formatFileSize(a, item.bytes));
+        if (item.bytes > 0) fact(box, R.string.viewer_size, Say.size(a, item.bytes));
         if (item.name != null && !item.name.isEmpty()) fact(box, R.string.viewer_file, item.name).setTextIsSelectable(true);
         fact(box, R.string.viewer_folder, item.folder);
         if (s.link() != null) {
@@ -507,7 +527,7 @@ final class StagePanel extends ViewGroup implements StageWave.Reel {
             link.setEllipsize(android.text.TextUtils.TruncateAt.END);
             View row = (View) link.getParent();
             row.setContentDescription(a.getText(R.string.viewer_post));
-            t.press(row, 14, s::post);
+            t.press(row, 12, s::post);
         }
         return box;
     }
@@ -515,15 +535,18 @@ final class StagePanel extends ViewGroup implements StageWave.Reel {
         boolean stack = u.tight();
         LinearLayout row = stack ? u.col() : u.row();
         row.setGravity(Gravity.TOP | Gravity.START);
-        u.pad(row, 0, 7, 0, 7);
-        TextView key = u.text(label, 14, false, t.muted), text = u.text(value, 14.5f, false, t.ink);
+        u.pad(row, 0, 8, 0, 8);
+        TextView key = u.text(label, 14, false, t.muted), text = u.text(value, 14, false, t.ink);
+        // A file name is written left to right everywhere, but it stands beside its label.
+        key.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        text.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         if (stack) {
             u.add(row, key);
             u.gap(row, 2);
             u.add(row, text);
         } else {
             u.add(row, key, Math.round(104 * Math.min(1.35f, u.fontScale)), Ui.W);
-            u.gap(row, 10);
+            u.gap(row, 12);
             u.flex(row, text);
         }
         row.setScreenReaderFocusable(true);
@@ -546,11 +569,11 @@ final class StagePanel extends ViewGroup implements StageWave.Reel {
         if (!s.item().video || s.page().failed) return box;
         if (Sound.may(s.item()) && (!s.video.known || s.video.sound)) row(box, "wave", R.string.motore_sound, s::sound);
         boolean[] on = {s.video.loops()};
-        ImageView mark = u.icon("tick", t.accent, 22);
+        ImageView mark = u.icon("tick", t.accent, 24);
         mark.setVisibility(on[0] ? VISIBLE : INVISIBLE);
         LinearLayout loop = row(box, "refresh", R.string.viewer_loop, null);
         u.add(loop, mark, 24, 24);
-        t.press(loop, 18, () -> {
+        t.press(loop, 20, () -> {
             on[0] = !on[0];
             s.video.loop(on[0]);
             mark.setVisibility(on[0] ? VISIBLE : INVISIBLE);
@@ -577,8 +600,8 @@ final class StagePanel extends ViewGroup implements StageWave.Reel {
             int index = i;
             boolean now = SPEEDS[i] == s.video.speed;
             // Numbers this short stay readable, larger ones would not fit five in a row.
-            TextView face = u.one(number.format(SPEEDS[i]) + "×", 14.5f, true, now ? t.onAccent : t.ink);
-            face.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, u.dp(14.5f) * Math.min(1.25f, u.fontScale));
+            TextView face = u.one(number.format(SPEEDS[i]) + "×", 14, true, now ? t.onAccent : t.ink);
+            face.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, u.dp(14) * Math.min(1.25f, u.fontScale));
             cells[i] = speeds.add(face, a.getString(R.string.viewer_times, number.format(SPEEDS[i])), () -> {
                 s.video.speed(SPEEDS[index]);
                 for (int j = 0; j < cells.length; j++) {
@@ -593,13 +616,13 @@ final class StagePanel extends ViewGroup implements StageWave.Reel {
     }
     private LinearLayout row(LinearLayout box, String icon, int label, Runnable click) {
         LinearLayout row = u.row();
-        row.setMinimumHeight(u.dp(52));
+        row.setMinimumHeight(u.dp(56));
         u.pad(row, 0, 6, 0, 6);
-        u.add(row, u.icon(icon, t.muted, 23), 24, 24);
+        u.add(row, u.icon(icon, t.muted, 24), 24, 24);
         u.gap(row, 16);
         u.flex(row, u.text(label, 16, false, t.ink));
         row.setContentDescription(a.getText(label));
-        if (click != null) t.press(row, 18, click);
+        if (click != null) t.press(row, 20, click);
         u.add(box, row);
         return row;
     }
@@ -694,8 +717,8 @@ final class StagePanel extends ViewGroup implements StageWave.Reel {
     private final class Play extends View {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path path = new Path();
-        private final Swell morph = new Swell(a.ui.fx, 0, .72, 620, .002f, v -> invalidate());
-        private final Swell press = new Swell(a.ui.fx, 0, .55, 620, .002f, v -> invalidate());
+        private final Swell morph = new Swell(a.ui.fx, 0, .82, 700, .002f, v -> invalidate());
+        private final Swell press = new Swell(a.ui.fx, 0, .82, 700, .002f, v -> invalidate());
         private boolean on, held;
 
         Play() {

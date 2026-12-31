@@ -13,6 +13,13 @@
                 android:interpolator="@android:interpolator/decelerate_quad"/>
         </aapt:attr>
     </target>
+    <!-- The near water comes the other way: that is what gives the porthole its depth. -->
+    <target android:name="swell">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:propertyName="translateX" android:valueFrom="12" android:valueTo="0" android:duration="500"
+                android:interpolator="@android:interpolator/decelerate_quad"/>
+        </aapt:attr>
+    </target>
     <target android:name="boat">
         <aapt:attr name="android:animation">
             <set>

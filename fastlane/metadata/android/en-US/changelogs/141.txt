@@ -1,0 +1,8 @@
+A new look for the whole app.
+* New default color, Baia: navy and mist, with sail orange. The others are in Settings.
+* The bar always shows the names of its pages.
+* Larger pictures in the archive, a header that folds away.
+* Named tools in the viewer, with Delete apart.
+* All drawings and the app icon redone.
+* Shorter Settings with previews.
+* Better with large text, narrow phones and screen readers.

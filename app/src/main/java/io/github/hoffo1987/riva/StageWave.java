@@ -43,11 +43,11 @@ final class StageWave extends View {
         u = a.ui;
         this.tone = tone;
         this.reel = reel;
-        grip = new Swell(a.ui.fx, 0, .7, 900, .002f, v -> invalidate());
+        grip = new Swell(a.ui.fx, 0, .82, 900, .002f, v -> invalidate());
         p.setStrokeCap(Paint.Cap.ROUND);
         p.setStrokeJoin(Paint.Join.ROUND);
         setFocusable(true);
-        setForeground(tone.hit(14, false));
+        setForeground(tone.hit(12, false));
         setDefaultFocusHighlightEnabled(false);
         setContentDescription(a.getText(R.string.viewer_position));
     }
@@ -80,7 +80,7 @@ final class StageWave extends View {
 
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(stroke);
-        p.setColor(tone.line);
+        p.setColor(tone.track);
         if (x + gap < right) c.drawLine(x + gap, y, right, y, p);
         p.setColor(tone.accent);
         float to = x - gap;

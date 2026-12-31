@@ -7,27 +7,31 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.graphics.drawable.StateListDrawable;
-import android.os.Build;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.widget.TextView;
 
-/** The viewer sits on black in both themes, so it always wears the night side of the chosen palette. */
+/** The viewer is the sea at night in both themes: the picture is the only thing that shines. The grounds are the same for
+ * every palette, what is chosen or played takes the night side of the one the person has. */
 final class StageTone {
-    static final int BACKDROP = 0xff06070c;
-    final int panel, raised, tint, accent, line;
-    final int ink = 0xfff7f7fd, muted = 0xffbcc0d3, onAccent = 0xff161a33;
+    static final int BACKDROP = 0xff060a14;
+    final int panel = 0xff141c2e, raised = 0xff23304a, ink = 0xfff4f6fb, muted = 0xffbac3d4;
+    /** line is an edge, track what has not been played yet, bin the one tool that takes something away. */
+    final int tint, onTint, accent, onAccent, sail, bin, line, track;
     private final Ui u;
 
     StageTone(Ui u) {
         this.u = u;
-        accent = u.palette == Ui.DYNAMIC && Build.VERSION.SDK_INT >= 31
-                ? u.a.getColor(android.R.color.system_accent1_200) : Ui.NIGHT[Math.min(u.palette, Ui.NIGHT.length - 1)];
-        panel = Ui.mix(0xff161927, accent, .05f);
-        raised = Ui.mix(0xff272b40, accent, .08f);
-        tint = Ui.mix(panel, accent, .24f);
+        Ui.Tones night = Ui.neutrals(u.a, u.palette, true);
+        tint = night.tint;
+        onTint = night.onTint;
+        accent = night.accent;
+        onAccent = night.onAccent;
+        sail = night.sail;
+        bin = night.error;
         line = Ui.mix(panel, ink, .2f);
+        track = Ui.mix(panel, ink, .36f);
     }
 
     /** Touch, hover and focus. The controls of Ui are drawn for the page behind and vanish on black. */
@@ -53,12 +57,12 @@ final class StageTone {
         });
     }
     TextView button(CharSequence label, boolean primary, Runnable click) {
-        TextView t = u.text(label, 15.5f, true, primary ? onAccent : ink);
-        t.setBackground(u.shape(primary ? accent : raised, 26));
+        TextView t = u.text(label, 16, true, primary ? onAccent : ink);
+        t.setBackground(u.shape(primary ? accent : raised, 28));
         t.setGravity(Gravity.CENTER);
-        t.setMinHeight(u.dp(52));
-        u.pad(t, 22, 12, 22, 12);
-        press(t, 26, click);
+        t.setMinHeight(u.dp(56));
+        u.pad(t, 24, 14, 24, 14);
+        press(t, 28, click);
         return t;
     }
 }

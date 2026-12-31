@@ -58,7 +58,7 @@ final class Notices {
 
     private Notification.Builder builder(String channel, String title) {
         return new Notification.Builder(app, channel).setSmallIcon(R.drawable.sail_notice)
-                .setContentTitle(title).setLocalOnly(true).setShowWhen(channel.equals(RESULTS))
+                .setColor(app.getColor(R.color.accent)).setContentTitle(title).setLocalOnly(true).setShowWhen(channel.equals(RESULTS))
                 .setVisibility(Notification.VISIBILITY_PRIVATE);
     }
 

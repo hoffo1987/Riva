@@ -52,7 +52,7 @@ final class BaySea extends BayInk {
         w = coast.w;
         depth = Math.max(40, coast.h - coast.line);
         int[] water = {sun.far, sun.mid, sun.deep, Ui.mix(sun.deep, sun.shoal, .55f), sun.shoal};
-        body = new LinearGradient(0, 0, 0, depth, water, new float[]{0, .16f, .56f, .82f, 1}, CLAMP);
+        body = new LinearGradient(0, 0, 0, depth, water, new float[]{0, .16f, .52f, 1 - 52 / Math.max(120, depth), 1 - 22 / Math.max(120, depth)}, CLAMP);
         veil = new LinearGradient(0, 0, 0, depth, new int[]{Ui.alpha(sun.far, .10f), Ui.alpha(sun.mid, .50f), Ui.alpha(sun.deep, .90f), Ui.alpha(sun.shoal, .92f)},
                 new float[]{0, .22f, .60f, 1}, CLAMP);
         pool = new RadialGradient(0, 0, 1, new int[]{Ui.alpha(sun.glow, .85f), Ui.alpha(sun.glow, .30f), sun.glow & 0xffffff}, new float[]{0, .5f, 1}, CLAMP);
@@ -221,7 +221,7 @@ final class BaySea extends BayInk {
             float f = i / 116f, y = .6f + depth * .94f * f * f, s = (y + 6) / (depth + 6), wide = r * (.55f + 3.4f * y / depth);
             float pulse = .5f + .5f * sin(t * (1.6f + 2 * seed(i + 20)) + i * 2.1f), side = (seed(i + 50) + seed(i + 90) + seed(i + 130)) / 1.5f - 1;
             float len = (5 + 50 * s) * (.35f + .8f * pulse) * (1 - .7f * Math.abs(side));
-            p.setAlpha(Math.round(255 * power * (.96f - .3f * f) * (.55f + .45f * pulse)));
+            p.setAlpha(Math.round(255 * power * (.96f - .3f * f) * (.55f + .45f * pulse) * ease(10, 70, depth - y)));
             dash(c, coast.sx + side * wide - len / 2, y, len, .8f + 2.6f * s);
         }
         dash(c, coast.sx - r * 1.7f, .5f, r * 3.4f, 1.6f);

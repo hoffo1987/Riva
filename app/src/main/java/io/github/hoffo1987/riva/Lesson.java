@@ -21,13 +21,16 @@ abstract class Lesson extends Vista {
     final Drawable app;
     private final RivaIcon tick;
     private final float length;
+    /** Where the light comes from: 1 with the sun on the right, -1 on the left. */
+    private final float sun;
 
-    private Lesson(Ui u, Drawable app, Hour day, Hour dark, float length) {
+    private Lesson(Ui u, Drawable app, Hour day, Hour dark, float sun, float length) {
         super(u, day, dark);
         this.u = u;
         this.app = app;
         this.length = length;
-        tick = new RivaIcon("tick", 0xffffffff, 24);
+        this.sun = sun;
+        tick = new RivaIcon("tick", u.onSail, 24);
         app.setBounds(0, 0, 96, 96);
     }
     @Override float story() { return length; }
@@ -39,7 +42,7 @@ abstract class Lesson extends Vista {
     static Lesson battery(Ui u, Drawable app, String free, String saver) { return new Battery(u, app, free, saver); }
 
     /** Sheets up to 9 belong to each lesson. */
-    private static final int PHONE = 10, APP = 11, PHOTO = 12;
+    private static final int PHONE = 10, APP = 11, PHOTO = 12, HAND = 16;
 
     // Stage
 
@@ -51,25 +54,42 @@ abstract class Lesson extends Vista {
         cloud(c, half * .8f * side, 62, .5f);
         hills(c, 120, 1.05f, side);
         sea(c, 120, 192, sx);
-        fill(lit(0xfff8d9b4, .06f));
+        shader(new LinearGradient(0, LEDGE - 5, 0, LEDGE + 11, lit(0xfffce3c0, .06f), lit(0xfff3cba4, .06f), CLAMP));
         c.drawRect(l, LEDGE - 5, r, LEDGE + 11, p);
-        fill(0x44fff8e4);
-        c.drawRect(l, LEDGE - 5, r, LEDGE - 3.8f, p);
-        fill(lit(0xffffe9c8, .1f));
+        fill(0x66fff8e4);
+        c.drawRect(l, LEDGE - 5, r, LEDGE - 4, p);
+        // The slabs run towards whoever looks.
+        for (float x = -half * .86f; x < r; x += half * .43f) {
+            begin(x, LEDGE - 4);
+            q.lineTo(x * 1.09f, LEDGE + 10);
+            trace(c, .5f, 0x2a803a58);
+        }
+        fill(lit(0xffffecd0, .1f));
         c.drawRect(l, LEDGE + 10, r, LEDGE + 14.6f, p);
         stones(c, l, LEDGE + 14.6f, r, 214, 11, lit(0xffd9a183, .04f));
-        fill(by(0x66803a58, 0x77080a24));
-        c.drawOval(-56, FOOT - 5, 62, FOOT + 4, p);
+        fill(0x33401c50);
+        c.drawRect(l, LEDGE + 14.6f, r, LEDGE + 16, p);
+        // The sun is behind the phone: its shadow comes forward, away from the light.
+        fill(by(0x4c803a58, 0x66080a24));
+        shape(c, -BODY + 5, FOOT - 3, BODY - 5, FOOT - 3, BODY - 2 - 17 * sun, LEDGE + 10, -BODY + 2 - 17 * sun, LEDGE + 10);
+        fill(by(0x66602a50, 0x77080a24));
+        c.drawOval(-BODY + 1, FOOT - 3, BODY - 1, FOOT + 2, p);
     }
 
     @Override void draw(Canvas c, int sheet) {
         if (sheet == PHONE) {
-            fill(by(0xff0e1a3e, 0xff090e22));
+            int edge = by(0xff0e1a3e, 0xff090e22);
+            c.save();
+            c.scale(sun, 1);
+            // The keys are always on the right.
+            for (int i = 0; i < 2; i++) box(c, sun > 0 ? BODY - 2 : -BODY - 1.1f, 52 + i * 21, sun > 0 ? BODY + 1.1f : -BODY + 2, 64 + i * 26, 1, sun > 0 ? by(0xffd98f86, 0xff6d577a) : by(0xff2c3d74, 0xff222c56));
+            shader(new LinearGradient(-BODY, 60, BODY, 0, new int[]{by(0xff46598f, 0xff39467a), by(0xff1b2c5c, 0xff141c40), by(0xff33447c, 0xff2a3562), by(0xffffb18a, 0xff8a6a86), by(0xffffdcae, 0xffc0a0ac)}, new float[]{0, .4f, .7f, .92f, 1}, CLAMP));
             c.drawRoundRect(-BODY, HEAD, BODY, FOOT, 14.6f, 14.6f, p);
-            shader(new LinearGradient(-BODY, 0, BODY, 0, new int[]{by(0xff46598f, 0xff39467a), by(0xff1b2c5c, 0xff141c40), by(0xffffb18a, 0xff8a6a86)}, new float[]{0, .5f, 1}, CLAMP));
-            c.drawRoundRect(-BODY, HEAD, BODY, FOOT, 14.6f, 14.6f, p);
-            fill(by(0xff0e1a3e, 0xff090e22));
+            fill(edge);
             c.drawRoundRect(-BODY + 1.3f, HEAD + 1.3f, BODY - 1.3f, FOOT - 1.3f, 13.4f, 13.4f, p);
+            c.restore();
+        } else if (sheet == HAND || sheet == HAND + 1) {
+            hand(c, sheet == HAND ? sun : -sun);
         } else if (sheet == APP) {
             c.scale(ICON / 96f, ICON / 96f);
             app.draw(c);
@@ -78,7 +98,7 @@ abstract class Lesson extends Vista {
 
     /** Everything after this is on the screen, until off. */
     void on(Canvas c, int color) {
-        sheet(c, PHONE, -BODY - 1, HEAD - 1, BODY + 1, FOOT + 1);
+        sheet(c, PHONE, -BODY - 2, HEAD - 1, BODY + 2, FOOT + 1);
         c.save();
         q.rewind();
         q.addRoundRect(-GLASS, SKY, GLASS, LOW, 10.4f, 10.4f, android.graphics.Path.Direction.CW);
@@ -94,10 +114,10 @@ abstract class Lesson extends Vista {
         c.restore();
         // Light across the glass.
         fill(0x0dffffff);
-        begin(GLASS - 4, SKY + 1);
-        q.lineTo(GLASS, SKY + 12);
-        q.lineTo(GLASS, SKY + 70);
-        q.lineTo(GLASS - 34, SKY);
+        begin(sun * (GLASS - 4), SKY + 1);
+        q.lineTo(sun * GLASS, SKY + 12);
+        q.lineTo(sun * GLASS, SKY + 70);
+        q.lineTo(sun * (GLASS - 34), SKY);
         end(c);
     }
 
@@ -106,6 +126,8 @@ abstract class Lesson extends Vista {
     /** How far something that starts at a moment and takes a while has come. */
     static float at(float t, float from, float takes) { return ease((t - from) / takes); }
     static float spring(float t, float from, float takes) { return Motion.SOFT.getInterpolation(Math.max(0, Math.min(1, (t - from) / takes))); }
+    /** The seal of something saved, the only thing that bounces. */
+    static float seal(float t, float from) { return Motion.SEAL.getInterpolation(Math.max(0, Math.min(1, (t - from) / .9f))); }
     static float pop(float t, float from) { return Motion.LIVELY.getInterpolation(Math.max(0, Math.min(1, (t - from) / .9f))); }
 
     void bar(Canvas c, float x, float y, float w, float h, int color) {
@@ -146,27 +168,121 @@ abstract class Lesson extends Vista {
         fill(u.surface);
         c.drawPath(q, p);
         Forms.trace(q, Forms.Kind.SHELL, Forms.Kind.SHELL, 0, 0, 0, size * .5f, 0);
-        fill(u.sun);
+        fill(u.sail);
         c.drawPath(q, p);
         icon(c, tick, 0, 0, size * .66f);
         c.restore();
     }
-    /** Where a finger rests: seen from 0 to 1, and pressed from 0 to 1. */
-    void finger(Canvas c, float x, float y, float seen, float press) {
+    /** The hand that shows the gesture, with its fingertip at x, y. It comes from below and goes back there: seen from 0 to 1. */
+    void finger(Canvas c, float x, float y, float seen, float press) { finger(c, x, y, 24, seen, press); }
+    /** lean is where the arm comes from, in degrees from straight below: to the right, or to the left with the other hand when negative. */
+    void finger(Canvas c, float x, float y, float lean, float seen, float press) {
         if (seen <= 0) return;
-        float r = 7.4f * (1.25f - .25f * seen) * (1 - .18f * sin(PI * Math.min(1, press * 2)));
-        if (press > 0 && press < 1) {
-            fill(Ui.alpha(u.accent, .5f * (1 - press) * seen));
-            c.drawCircle(x, y, r + 11 * press, p);
+        boolean down = press > 0 && press < 1;
+        if (down) {
+            fill(Ui.alpha(u.accent, .5f * (1 - press)));
+            c.drawCircle(x, y, 5 + 13 * press, p);
         }
-        fill(Ui.alpha(0xff0c1640, .20f * seen));
-        c.drawCircle(x + .8f, y + 1.6f, r + .8f, p);
-        fill(Ui.alpha(0xffffffff, .92f * seen));
-        c.drawCircle(x, y, r, p);
-        fill(Ui.alpha(u.sun, .95f * seen));
-        c.drawCircle(x, y, r - 1.5f, p);
-        fill(Ui.alpha(0xffffffff, .34f * seen));
-        c.drawCircle(x - 1.6f, y - 1.8f, r * .36f, p);
+        float side = lean < 0 ? -1 : 1, a = lean * side * PI / 180;
+        // Out of the picture by the shorter way.
+        float away = Math.min((HIGH + 8 - y) / (float) Math.cos(a), (half + 14 - x * side) / Math.max(.01f, sin(a)));
+        c.save();
+        c.translate(x, y);
+        c.scale(side, 1);
+        c.rotate(-lean * side);
+        c.translate(0, away * (1 - seen));
+        if (down) {
+            float s = 1 - .07f * sin(PI * Math.min(1, press * 2));
+            c.scale(s, s);
+        }
+        sheet(c, lean < 0 ? HAND + 1 : HAND, -18, -8, 34, arm() + 4);
+        c.restore();
+    }
+    /** From the fingertip to the end of the sleeve, which is always out of the picture. */
+    private float arm() { return half < 150 ? half * 1.16f + 6 : 210; }
+    /** For something in the middle of the phone: from beside it, or from below when the picture is wide and its edge far away. */
+    float beside() { return half < 150 ? 60 : 48; }
+    /** A right hand seen from the back, the index stretched and the sleeve of a sailor. light is the side it comes from. */
+    private void hand(Canvas c, float light) {
+        float end = arm();
+        int skin = lit(0xffe9a27c, .34f), dim = lit(0xffc67a68, .30f), warm = lit(0xffffd0a4, .42f), cotton = by(0xfffff3e0, 0xff8d90b8), blue = by(0xff24407c, 0xff5a6196);
+        c.save();
+        c.translate(-2.2f * light, 3);
+        fill(by(0x300c1640, 0x200c1640));
+        palm(c);
+        c.restore();
+        fill(cotton);
+        sleeve(c, 54, end);
+        fill(blue);
+        for (float y = 64; y < end - 4; y += 8.4f) sleeve(c, y, y + 3.8f);
+        fill(by(0x30401c50, 0x40080a24));
+        if (light > 0) shape(c, 0, 58, 5, 58, 4, end, -2, end); else shape(c, 17, 58, 22, 58, 24, end, 18, end);
+        fill(skin);
+        palm(c);
+        // What the light behind the phone finds: one edge of the index and of the hand.
+        fill(warm);
+        if (light > 0) {
+            begin(1.6f, -2.6f);
+            q.cubicTo(3.2f, -2, 3.9f, -.6f, 3.9f, 1.2f);
+            q.cubicTo(4, 8, 4.6f, 14, 4.8f, 20);
+            q.cubicTo(3.6f, 14, 2.8f, 5, 1.6f, -2.6f);
+            end(c);
+            begin(21, 22.7f);
+            q.cubicTo(23.4f, 22.5f, 25.1f, 24.4f, 25, 27.6f);
+            q.cubicTo(25.2f, 38, 21.6f, 43, 20.4f, 52);
+            q.cubicTo(20.2f, 43, 24.4f, 33, 21, 22.7f);
+            end(c);
+        } else {
+            begin(-1.6f, -2.6f);
+            q.cubicTo(-3.2f, -2, -3.9f, -.6f, -3.9f, 1.2f);
+            q.cubicTo(-4.2f, 10, -5.2f, 21, -4.6f, 31.8f);
+            q.cubicTo(-3.4f, 21, -2.6f, 8, -1.6f, -2.6f);
+            end(c);
+            begin(-8.8f, 25.7f);
+            q.cubicTo(-10.2f, 25.6f, -11.3f, 26.6f, -11.4f, 28.4f);
+            q.cubicTo(-11.6f, 32.6f, -8.6f, 37, -5.4f, 41.6f);
+            q.cubicTo(-7, 36, -10, 31, -8.8f, 25.7f);
+            end(c);
+        }
+        begin(4.8f, 20);
+        q.quadTo(4.6f, 26, 6.4f, 31);
+        q.moveTo(12.6f, 21);
+        q.quadTo(12, 26, 13, 30.4f);
+        q.moveTo(19.4f, 23.6f);
+        q.quadTo(18.6f, 27.6f, 19, 31);
+        q.moveTo(-4.6f, 31.8f);
+        q.quadTo(-4.4f, 35.6f, -1.8f, 38.6f);
+        q.moveTo(-1.7f, 11.6f);
+        q.quadTo(.2f, 10.6f, 2, 11.6f);
+        trace(c, .9f, dim);
+        box(c, -2.2f, -1.9f, 2.2f, 3.4f, 2.1f, lit(0xffffdcc6, .4f));
+        box(c, -1.4f, 49.6f, 23.4f, 58.6f, 2.4f, blue);
+        box(c, -1.4f, 49.6f, 23.4f, 57, 2.4f, cotton);
+    }
+    /** A round of the sleeve, from one height to another. */
+    private void sleeve(Canvas c, float from, float to) {
+        float a = (from - 54) / 40, b = (to - 54) / 40;
+        begin(-a, from);
+        q.quadTo(11, from + 2.6f, 22 + a, from);
+        q.lineTo(22 + b, to);
+        q.quadTo(11, to + 2.6f, -b, to);
+        end(c);
+    }
+    private void palm(Canvas c) {
+        begin(-3.9f, 1.2f);
+        q.cubicTo(-3.9f, -4.4f, 3.9f, -4.4f, 3.9f, 1.2f);
+        q.cubicTo(4, 8, 4.6f, 14, 4.8f, 20);
+        q.cubicTo(5.6f, 15.6f, 12.4f, 15.8f, 12.6f, 21);
+        q.cubicTo(13.6f, 17.8f, 19.4f, 18.6f, 19.4f, 23.6f);
+        q.cubicTo(20.6f, 21.4f, 25.2f, 22.6f, 25, 27.6f);
+        q.cubicTo(25.2f, 38, 21.6f, 43, 20.4f, 52);
+        q.lineTo(1.6f, 52);
+        q.cubicTo(.6f, 47.4f, -2.6f, 45.6f, -5.4f, 41.6f);
+        q.cubicTo(-8.6f, 37, -11.6f, 32.6f, -11.4f, 28.4f);
+        q.cubicTo(-11, 24.8f, -7.2f, 25, -6.6f, 28);
+        q.cubicTo(-6.2f, 30.2f, -5.4f, 31.4f, -4.6f, 31.8f);
+        q.cubicTo(-5.2f, 21, -4.2f, 10, -3.9f, 1.2f);
+        end(c);
     }
     void words(Canvas c, String text, float x, float y, float size, boolean bold, int color, Paint.Align align) {
         fill(color);
@@ -182,30 +298,42 @@ abstract class Lesson extends Vista {
         float x = l + (r - l) * f;
         if (f > .02f) {
             begin(l, y);
-            for (float at = l; at < x; at += 3) q.lineTo(at, y + 1.1f * sin(at * .5f - t * 7) * Math.min(1, (x - at) / 6));
-            q.lineTo(x, y);
+            float px = l, py = y;
+            for (float at = l + 3; at < x; at += 3) {
+                float yy = y + 1.1f * sin(at * .5f - t * 7) * Math.min(1, (x - at) / 6);
+                q.quadTo(px, py, (px + at) / 2, (py + yy) / 2);
+                px = at;
+                py = yy;
+            }
+            q.quadTo(px, py, x, y);
             trace(c, 2.2f, color);
         }
+        boat(c, x, y - .4f + .3f * sin(t * 6), .68f, by(0xff1b2c58, 0xffe7e5fb), u.sail, Ui.mix(u.sail, 0xffffffff, .45f));
+    }
+    /** The boat of the icon at its smallest. y is the water. */
+    void boat(Canvas c, float x, float y, float s, int hull, int main, int jib) {
         c.save();
         c.translate(x, y);
-        c.scale(.84f, .84f);
-        c.translate(-x, -y);
-        float tip = y - 1 + .4f * sin(t * 6);
-        fill(by(0xff1b2c58, 0xffe7e5fb));
-        begin(x - 6, tip - 2.4f);
-        q.lineTo(x + 6.4f, tip - 2.4f);
-        q.lineTo(x + 4, tip + .8f);
-        q.lineTo(x - 4.4f, tip + .8f);
+        c.scale(s, s);
+        c.rotate(-3);
+        line(c, 0, -17, 0, -2, .9f, hull);
+        fill(main);
+        begin(-.7f, -16.4f);
+        q.cubicTo(-4.4f, -13.4f, -6.8f, -9.6f, -7.4f, -5.4f);
+        q.quadTo(-3.8f, -4, -.7f, -4.6f);
         end(c);
-        fill(u.sun);
-        begin(x - .6f, tip - 12.4f);
-        q.lineTo(x - .6f, tip - 3.4f);
-        q.lineTo(x - 5.6f, tip - 3.4f);
+        fill(jib);
+        begin(.8f, -14.2f);
+        q.cubicTo(4, -11.8f, 6.6f, -8.8f, 7.8f, -5.4f);
+        q.quadTo(4.4f, -4.2f, 1.3f, -4.7f);
+        q.quadTo(2.6f, -9.4f, .8f, -14.2f);
         end(c);
-        fill(Ui.mix(u.sun, 0xffffffff, .45f));
-        begin(x + .6f, tip - 10.8f);
-        q.lineTo(x + 5, tip - 3.4f);
-        q.lineTo(x + .6f, tip - 3.4f);
+        fill(hull);
+        begin(-7.6f, -3.2f);
+        q.quadTo(0, -1.4f, 8.6f, -3.8f);
+        q.cubicTo(7.8f, -.8f, 6.4f, 1.2f, 4, 1.2f);
+        q.lineTo(-4.4f, 1.2f);
+        q.cubicTo(-6.4f, 1.2f, -7.4f, -1, -7.6f, -3.2f);
         end(c);
         c.restore();
     }
@@ -217,7 +345,7 @@ abstract class Lesson extends Vista {
         private final RivaIcon heart, send, keep;
         private final RivaSail far;
         Share(Ui u, Drawable app) {
-            super(u, app, Hour.GOLD, Hour.DUSK, 9.4f);
+            super(u, app, Hour.GOLD, Hour.DUSK, 1, 9.4f);
             heart = new RivaIcon("heart", u.ink, 24);
             send = new RivaIcon("share", u.ink, 24);
             keep = new RivaIcon("bookmark", u.ink, 24);
@@ -245,12 +373,12 @@ abstract class Lesson extends Vista {
             if (up > 0) list(c, t, up);
             // First on the button of the post, then on Riva.
             float go = at(t, 2.3f, .6f), again = at(t, 8.2f, .7f);
-            if (t < 7) finger(c, -14.4f - 6 * go, 128.6f + 3 * go, at(t, .7f, .4f) * (1 - at(t, 3.6f, .3f)), t < 2.6f ? (t - 1.4f) / .6f : (t - 3.15f) / .6f);
-            else finger(c, -20.4f, 131.6f + 14 * (1 - again), again, 0);
             off(c);
+            if (t < 7) finger(c, -14 - 7 * go, 130.6f + 6.4f * go, at(t, .7f, .4f) * (1 - at(t, 3.6f, .3f)), t < 2.6f ? (t - 1.4f) / .6f : (t - 3.15f) / .6f);
+            else finger(c, -21, 137, again, 0);
         }
         private void post(Canvas c) {
-            fill(Ui.mix(u.sun, 0xffffffff, .2f));
+            fill(u.sail);
             c.drawCircle(-33.4f, 33, 4.6f, p);
             bar(c, -26, 29.6f, 27, 3, Ui.alpha(u.ink, .82f));
             bar(c, -26, 34.4f, 17, 2.4f, Ui.alpha(u.muted, .5f));
@@ -312,7 +440,7 @@ abstract class Lesson extends Vista {
                 c.scale(land, land);
                 picture(c, 0, 0, 19, 19, 0);
                 c.restore();
-                done(c, 18.4f, 147.6f, 8.6f, pop(t, 6.1f));
+                done(c, 18.4f, 147.6f, 8.6f, seal(t, 6.1f));
             }
             water(c, -35, 35, 163, go, t, u.accent);
             c.restore();
@@ -321,53 +449,98 @@ abstract class Lesson extends Vista {
 
     /** The link goes from the clipboard to the field with one touch. */
     private static final class Paste extends Lesson {
-        private final RivaIcon link, paste, home, folder, tune, small;
+        private final RivaIcon link, paste, bare, home, folder, tune, small;
         Paste(Ui u, Drawable app) {
-            super(u, app, Hour.DAY, Hour.NIGHT, 7.6f);
+            super(u, app, Hour.DAY, Hour.NIGHT, -1, 7.6f);
             link = new RivaIcon("link", u.onAccent, 24);
-            small = new RivaIcon("link", u.accent, 24);
+            small = new RivaIcon("link", u.muted, 24);
             paste = new RivaIcon("paste", u.onAccent, 24);
-            home = new RivaIcon("home", u.onAccent, 24);
+            bare = new RivaIcon("paste", u.accent, 24);
+            home = new RivaIcon("home", u.onTint, 24).full();
             folder = new RivaIcon("folder", u.muted, 24);
             tune = new RivaIcon("settings", u.muted, 24);
         }
         @Override void draw(Canvas c, int sheet) {
             if (sheet == 0) {
                 shore(c, -1, -half + 34, night ? 40 : 46);
-                // A lemon for whoever waits.
-                fill(0x44502c50);
-                c.drawOval(half - 44, LEDGE + 4, half - 18, LEDGE + 8.4f, p);
-                fill(by(0xffffd24f, 0xffcda65c));
-                begin(half - 45, LEDGE - .4f);
-                q.cubicTo(half - 41, LEDGE - 10, half - 26, LEDGE - 10, half - 21, LEDGE - 1);
-                q.quadTo(half - 18, LEDGE + 1, half - 21, LEDGE + 2.6f);
-                q.cubicTo(half - 26, LEDGE + 10, half - 41, LEDGE + 9, half - 45, LEDGE - .4f);
-                end(c);
-                fill(0x50fff6c0);
-                c.drawOval(half - 38, LEDGE - 6.4f, half - 28, LEDGE - 2, p);
+                lemon(c, half - 33, LEDGE + 1);
             } else if (sheet == 1) bay(c);
             else super.draw(c, sheet);
+        }
+        /** For whoever waits. */
+        private void lemon(Canvas c, float x, float y) {
+            c.save();
+            c.translate(x, y);
+            fill(by(0x55803a58, 0x66080a24));
+            c.drawOval(-9, 2.6f, 20, 8.4f, p);
+            c.rotate(-9);
+            int peel = lit(0xffffd04a, .5f), dim = lit(0xffeda03c, .4f);
+            // The leaf is still on it.
+            fill(lit(0xff4f8f5c, .24f));
+            begin(-10.6f, -1.6f);
+            q.cubicTo(-9, -9, -1, -13.6f, 6, -11.8f);
+            q.cubicTo(3.4f, -6, -3.4f, -2, -10.6f, -1.6f);
+            end(c);
+            begin(-10.6f, -1.6f);
+            q.quadTo(-4, -7.6f, 3, -10);
+            trace(c, .6f, lit(0xffa9cf86, .3f));
+            fill(peel);
+            begin(-12, .2f);
+            q.cubicTo(-8.6f, -8.6f, 5.4f, -9, 10, -2);
+            q.quadTo(12, -1.4f, 13.6f, .4f);
+            q.quadTo(12, 2, 10.4f, 2.2f);
+            q.cubicTo(6, 9, -8, 8.6f, -12, .2f);
+            end(c);
+            fill(dim);
+            begin(13.6f, .4f);
+            q.quadTo(12, 2, 10.4f, 2.2f);
+            q.cubicTo(6, 9, -8, 8.6f, -12, .2f);
+            q.cubicTo(-5, 5.4f, 5, 4.6f, 13.6f, .4f);
+            end(c);
+            fill(0x80fff6c0);
+            c.drawOval(-7, -4.6f, -.6f, -2, p);
+            c.restore();
         }
         /** Home, as it is above the link. */
         private void bay(Canvas c) {
             int[] sky = hour.sky;
             shader(new LinearGradient(0, SKY, 0, 58, new int[]{sky[1], sky[2], sky[3]}, null, CLAMP));
             c.drawRect(-GLASS, SKY, GLASS, 59, p);
-            fill(night ? 0xfffff6de : 0xffffe9a0);
-            c.drawCircle(24, 40, 6.6f, p);
-            fill(Ui.mix(accent, sky[2], .7f));
-            shape(c, -GLASS, 58, -GLASS, 44, -28, 47, -14, 54, 2, 58);
-            shape(c, 10, 58, 28, 50, GLASS, 46, GLASS, 58);
+            fill(night ? 0x22fff6de : 0x55fff0b8);
+            c.drawCircle(24, 41, 10.4f, p);
+            fill(night ? 0xfffff6de : 0xffffe08c);
+            c.drawCircle(24, 41, 6.6f, p);
+            fill(Ui.mix(accent, sky[2], .78f));
+            begin(-GLASS, 58);
+            q.lineTo(-GLASS, 43);
+            q.cubicTo(-34, 42, -29, 48.6f, -22, 48);
+            q.cubicTo(-14, 47.4f, -8, 54, 4, 58);
+            end(c);
+            fill(Ui.mix(accent, sky[2], .58f));
+            begin(-GLASS, 58);
+            q.lineTo(-GLASS, 50);
+            q.cubicTo(-34, 49.4f, -30, 55, -18, 58);
+            end(c);
+            begin(20, 58);
+            q.cubicTo(29, 56.6f, 34, 51.4f, GLASS, 51);
+            q.lineTo(GLASS, 58);
+            end(c);
             shader(new LinearGradient(0, 58, 0, 80, water, deep, CLAMP));
-            c.drawRect(-GLASS, 57.6f, GLASS, 90, p);
+            c.drawRect(-GLASS, 57.6f, GLASS, 84, p);
             fill(0x66fff2c0);
             for (int i = 0; i < 5; i++) wave(c, 17 - i * 1.4f, 60 + i * 3.2f, 14 + i * 2.4f, 1);
+            // The wave leaves a line of foam on the page.
+            fill(by(0x8cffffff, 0x4cbcd0f4));
+            edge(c, -1.5f, 86);
             fill(u.bg);
-            begin(-GLASS, 90);
-            q.lineTo(-GLASS, 77);
-            q.cubicTo(-22, 72, -8, 81, 10, 77);
-            q.cubicTo(24, 74, 34, 80, GLASS, 76);
-            q.lineTo(GLASS, 90);
+            edge(c, 0, 90);
+        }
+        private void edge(Canvas c, float dy, float bottom) {
+            begin(-GLASS, bottom);
+            q.lineTo(-GLASS, 77 + dy);
+            q.cubicTo(-25, 72.4f + dy, -9, 81.4f + dy, 9, 78 + dy);
+            q.cubicTo(23, 75.4f + dy, 32, 74.6f + dy, GLASS, 78 + dy);
+            q.lineTo(GLASS, bottom);
             end(c);
         }
         @Override void play(Canvas c, float t, float touch) {
@@ -377,32 +550,19 @@ abstract class Lesson extends Vista {
             sheet(c, 1, -GLASS - 1, SKY - 1, GLASS + 1, 91);
             words(c, "Riva", -36, 35, 13, true, night ? 0xfffbf9ff : 0xff131f4a, Paint.Align.LEFT);
             // A small boat of the same fleet.
-            float bob = .5f * sin(t * 1.6f);
-            fill(0xfffffaec);
-            begin(-8.8f, 50 + bob);
-            q.lineTo(-8.8f, 66 + bob);
-            q.lineTo(-17, 66 + bob);
-            end(c);
-            fill(0xffffb066);
-            begin(-7.4f, 53 + bob);
-            q.lineTo(-.4f, 66 + bob);
-            q.lineTo(-7.4f, 66 + bob);
-            end(c);
-            fill(fore);
-            begin(-19, 67 + bob);
-            q.lineTo(2, 67 + bob);
-            q.lineTo(-1.6f, 71 + bob);
-            q.lineTo(-16, 71 + bob);
-            end(c);
+            boat(c, -9, 70.4f + .5f * sin(t * 1.6f), 1.16f, fore, 0xfffffaec, u.sail);
             float in = at(t, 1.9f, .8f), row = spring(t, 2.9f, .8f), go = at(t, 3.2f, 1.6f), land = pop(t, 4.8f);
             box(c, -37, 82, 37, 97, 7.5f, u.surface);
             icon(c, small, -29.4f, 89.5f, 7.4f);
-            bar(c, -23, 88.1f, 30, 2.8f, Ui.alpha(u.muted, .32f));
-            if (in >= 1) bar(c, -23, 88.1f, 52, 2.8f, Ui.alpha(u.ink, .8f));
+            if (in < 1) {
+                bar(c, -23, 88.1f, 20, 2.8f, Ui.alpha(u.muted, .32f));
+                icon(c, bare, 29.4f, 89.5f, 8);
+            } else bar(c, -23, 88.1f, 52, 2.8f, Ui.alpha(u.ink, .8f));
             if (row > 0) {
                 c.save();
-                c.translate(0, 16 * (1 - row));
-                box(c, -37, 103, 37, 129, 8.5f, Ui.alpha(u.surface, Math.min(1, row)));
+                // It grows out of the field, never over the title below.
+                c.scale(row, row, 0, 103);
+                box(c, -37, 103, 37, 129, 8.5f, u.surface);
                 if (land > 0) {
                     c.save();
                     c.translate(-25.4f, 116);
@@ -410,21 +570,23 @@ abstract class Lesson extends Vista {
                     picture(c, 0, 0, 17, 17, 1);
                     c.restore();
                 } else app(c, -25.4f, 116, 14);
-                bar(c, -13, 108.4f, 34, 3.2f, Ui.alpha(u.ink, .82f * row));
+                bar(c, -13, 108.4f, 34, 3.2f, Ui.alpha(u.ink, .82f));
                 if (go < 1) water(c, -12, 30, 123, go, t, u.accent);
                 else bar(c, -13, 117.4f, 22, 2.6f, Ui.alpha(u.muted, .5f));
-                done(c, 28.6f, 116, 9.6f, pop(t, 5));
+                done(c, 28.6f, 116, 9.6f, seal(t, 5));
                 c.restore();
             }
             bar(c, -36, 137, 30, 4, Ui.alpha(u.ink, .7f));
             for (int i = 0; i < 3; i++) box(c, -37 + i * 25.4f, 146, -13.8f + i * 25.4f, 190, 5, u.high);
             // The dock and the button beside it.
-            box(c, -37.4f, 159, 15.6f, 175.4f, 8.2f, Ui.alpha(0xff0c1640, .10f));
-            box(c, -38, 157.6f, 15, 174, 8.2f, u.surface);
-            box(c, -36, 159.4f, -15, 172.2f, 6.4f, u.accent);
-            icon(c, home, -25.4f, 165.8f, 7.6f);
-            icon(c, folder, -7, 165.8f, 7.6f);
-            icon(c, tune, 6.6f, 165.8f, 7.6f);
+            box(c, -37.6f, 158.6f, 15.4f, 175.6f, 7, Ui.alpha(0xff0c1640, .10f));
+            box(c, -38, 157.4f, 15, 174.4f, 7, u.dark ? u.high : u.surface);
+            box(c, -36.4f, 159, -20.4f, 172.8f, 5.6f, u.tint);
+            for (int i = 0; i < 3; i++) {
+                float x = -28.4f + i * 17;
+                icon(c, i == 0 ? home : i == 1 ? folder : tune, x, 163.8f, 6.8f);
+                bar(c, x - 4.6f, 169.2f, 9.2f, 1.7f, i == 0 ? u.onTint : Ui.alpha(u.muted, .6f));
+            }
             float press = sin(PI * Math.max(0, Math.min(1, (t - 1.5f) / .5f))), halo = at(t, 6.4f, .8f);
             if (halo > 0) {
                 fill(Ui.alpha(u.accent, .24f * halo));
@@ -434,9 +596,9 @@ abstract class Lesson extends Vista {
             box(c, 28.6f - s, 165.8f - s, 28.6f + s, 165.8f + s, 6, u.accent);
             icon(c, paste, 28.6f, 165.8f, 9.4f);
             float back = at(t, 6, .7f);
-            if (t < 5.5f) finger(c, 32.6f, 171 + 16 * (1 - at(t, .8f, .6f)), at(t, .8f, .4f) * (1 - at(t, 2.2f, .3f)), (t - 1.5f) / .6f);
-            else finger(c, 33.6f, 172.6f + 14 * (1 - back), back, 0);
             off(c);
+            if (t < 5.5f) finger(c, 31.4f, 169.4f + 10 * (1 - at(t, .8f, .6f)), at(t, .8f, .4f) * (1 - at(t, 2.2f, .3f)), (t - 1.5f) / .6f);
+            else finger(c, 32.4f, 170.4f, back, 0);
             // What was copied waits beside the phone.
             float rest = 1 - at(t, 1.9f, .25f), fx = -half * .74f, x = fx + (-4 - fx) * in, y = 96 + 2.4f * sin(t * 1.4f) * (1 - in) - 26 * sin(PI * in) - 6.5f * in;
             float seen = in >= 1 ? 0 : 1;
@@ -450,6 +612,7 @@ abstract class Lesson extends Vista {
             c.drawRoundRect(-w + 1, -6.6f + 2, w + 1, 8.6f + 1, 7.6f, 7.6f, p);
             fill(Ui.alpha(u.accent, seen));
             c.drawRoundRect(-w, -7.6f, w, 7.6f, 7.6f, 7.6f, p);
+            link.setAlpha((int) (255 * seen));
             icon(c, link, -12.6f, 0, 8.4f);
             bar(c, -5.4f, -1.5f, 20, 3, Ui.alpha(u.onAccent, .85f * seen));
             c.restore();
@@ -459,8 +622,11 @@ abstract class Lesson extends Vista {
     /** Three pictures of one post come forward. The first and the third are wanted. */
     private static final class Slides extends Lesson {
         private static final float W = 52, H = 68;
-        private static final String[] NUMBERS = {"1", "2", "3"};
-        Slides(Ui u, Drawable app) { super(u, app, Hour.DAWN, Hour.DUSK, 7.2f); }
+        private final RivaIcon mark;
+        Slides(Ui u, Drawable app) {
+            super(u, app, Hour.DAWN, Hour.DUSK, 1, 7.2f);
+            mark = new RivaIcon("tick", u.onAccent, 24);
+        }
         @Override void draw(Canvas c, int sheet) {
             if (sheet == 0) {
                 shore(c, 1, half - 40, night ? 40 : 60);
@@ -481,7 +647,6 @@ abstract class Lesson extends Vista {
             box(c, -37, 151, 37, 168, 8.5f, Ui.mix(u.high, u.accent, ready));
             bar(c, -14, 158, 28, 3.6f, Ui.mix(u.muted, u.onAccent, ready));
             if (save > 0 && save < 1) box(c, -37, 151, 37, 168, 8.5f, Ui.alpha(u.onAccent, .3f * sin(PI * save)));
-            finger(c, 26, 163, at(t, 4, .4f) * (1 - at(t, 5.1f, .3f)), (t - 4.5f) / .6f);
             off(c);
             float reach = Math.min(63, half - W / 2 - 8);
             for (int k = 0; k < 3; k++) {
@@ -498,16 +663,20 @@ abstract class Lesson extends Vista {
                 if (chosen > 0) box(c, -W / 2 - 3.4f, -H / 2 - 3.4f, W / 2 + 3.4f, H / 2 + 3.4f, 8, Ui.alpha(u.accent, chosen));
                 sheet(c, PHOTO + i, -W / 2 - 4, -H / 2 - 4, W / 2 + 7, H / 2 + 8);
                 if (left > 0) box(c, -W / 2, -H / 2, W / 2, H / 2, 5, Ui.alpha(u.low, .46f * left));
-                Forms.trace(q, Forms.Kind.BUOY, Forms.Kind.SHELL, chosen, W / 2 - 9.4f, -H / 2 + 9.4f, 8.6f * (1 + .22f * sin(PI * chosen)), 0);
-                fill(chosen > 0 ? Ui.mix(u.surface, u.accent, chosen) : u.surface);
-                c.drawPath(q, p);
-                words(c, NUMBERS[i], W / 2 - 9.4f, -H / 2 + 12.6f, 9, true, chosen > .5f ? u.onAccent : u.onTint, Paint.Align.CENTER);
-                if (i != 1) done(c, -W / 2 + 4, H / 2 - 3, 15, pop(t, 5.6f + i * .09f));
+                // The same round tick as over the pictures of the app.
+                float mx = W / 2 - 9.4f, my = -H / 2 + 9.4f, m = 1 + .16f * sin(PI * chosen);
+                fill(0xffffffff);
+                c.drawCircle(mx, my, 8 * m, p);
+                fill(Ui.mix(0xff6b7690, u.accent, chosen));
+                c.drawCircle(mx, my, 6.7f * m, p);
+                if (chosen > 0) icon(c, mark, mx, my, 9.4f * chosen);
+                if (i != 1) done(c, -W / 2 + 4, H / 2 - 3, 15, seal(t, 5.6f + i * .09f));
                 c.restore();
             }
-            // On the first, then on the third.
-            float over = at(t, 2.5f, .5f);
-            if (t < 4) finger(c, -reach + 2 * reach * over, 104 + 12 * (1 - at(t, 1.5f, .4f)) - 9 * sin(PI * over), at(t, 1.5f, .3f) * (1 - at(t, 3.6f, .3f)), t < 2.9f ? (t - 2) / .5f : (t - 3.1f) / .5f);
+            // On the first and on the third, each with the hand of its side, then on the button.
+            finger(c, -reach - 4, 104, -48, at(t, 1.5f, .3f) * (1 - at(t, 2.55f, .3f)), (t - 2) / .5f);
+            if (t < 4) finger(c, reach + 4, 104, 48, at(t, 2.7f, .3f) * (1 - at(t, 3.6f, .3f)), (t - 3.1f) / .5f);
+            else finger(c, 27, 161.6f, 40, at(t, 4, .4f) * (1 - at(t, 5.1f, .3f)), (t - 4.5f) / .6f);
         }
     }
 
@@ -515,7 +684,7 @@ abstract class Lesson extends Vista {
     private static final class Files extends Lesson {
         private final RivaIcon folder, next, white;
         Files(Ui u, Drawable app) {
-            super(u, app, Hour.GOLD, Hour.NIGHT, 4.6f);
+            super(u, app, Hour.GOLD, Hour.NIGHT, -1, 4.6f);
             folder = new RivaIcon("folder", u.accent, 24);
             white = new RivaIcon("folder", u.onAccent, 24);
             next = new RivaIcon("next", u.muted, 24);
@@ -526,26 +695,61 @@ abstract class Lesson extends Vista {
                 chest(c, half - 34, LEDGE + 6);
             } else super.draw(c, sheet);
         }
-        /** The same photos, in a trunk on the wall. */
+        /** The same photos, in an open suitcase on the wall. */
         private void chest(Canvas c, float x, float y) {
-            fill(by(0x55803a58, 0x66080a24));
-            c.drawOval(x - 28, y - 4, x + 30, y + 3, p);
+            int hide = lit(0xffd98a5c, .3f), dim = lit(0xffa9583f, .26f), brass = lit(0xffffd98a, .5f);
+            fill(by(0x4c803a58, 0x66080a24));
+            shape(c, x - 24, y - 4, x + 24, y - 4, x + 36, y + 4, x - 12, y + 4);
+            // The lid leans back, with its lining in the light.
+            fill(dim);
+            begin(x - 23, y - 22);
+            q.lineTo(x - 21, y - 43);
+            q.quadTo(x - 20.6f, y - 47, x - 16.6f, y - 47);
+            q.lineTo(x + 16.6f, y - 47);
+            q.quadTo(x + 20.6f, y - 47, x + 21, y - 43);
+            q.lineTo(x + 23, y - 22);
+            end(c);
+            fill(lit(0xfffbe3c2, .16f));
+            begin(x - 20.4f, y - 22);
+            q.lineTo(x - 18.6f, y - 42.4f);
+            q.quadTo(x - 18.4f, y - 44.6f, x - 16, y - 44.6f);
+            q.lineTo(x + 16, y - 44.6f);
+            q.quadTo(x + 18.4f, y - 44.6f, x + 18.6f, y - 42.4f);
+            q.lineTo(x + 20.4f, y - 22);
+            end(c);
             for (int i = 0; i < 3; i++) {
                 c.save();
-                c.translate(x - 13 + i * 13, y - 30 - (i == 1 ? 6 : 0));
-                c.rotate(-13 + i * 13);
-                super.photo(c, 21, 26, i + 1);
+                c.translate(x + (i == 1 ? 11 : i == 2 ? 0 : -11), y - 27 - (i == 2 ? 4 : 0));
+                c.rotate(i == 1 ? 11 : i == 2 ? -2 : -12);
+                super.photo(c, 19, 24, i + 1);
                 c.restore();
             }
-            fill(lit(0xffe8694c, .24f));
-            c.drawRoundRect(x - 25, y - 25, x + 25, y, 3.6f, 3.6f, p);
-            fill(0x24ffffff);
-            c.drawRoundRect(x - 23, y - 23.6f, x + 23, y - 21, 1.2f, 1.2f, p);
-            fill(lit(0xffffe0b0, .3f));
-            c.drawRect(x - 15, y - 25, x - 11, y, p);
-            c.drawRect(x + 11, y - 25, x + 15, y, p);
-            fill(lit(0xffffd98a, .4f));
-            c.drawRoundRect(x - 3.4f, y - 19, x + 3.4f, y - 12, 1.2f, 1.2f, p);
+            fill(hide);
+            c.drawRoundRect(x - 24.4f, y - 24, x + 24.4f, y, 3.8f, 3.8f, p);
+            fill(dim);
+            for (int i = -1; i < 2; i += 2) {
+                begin(x + i * 24.4f, y - 7);
+                q.quadTo(x + i * 18.6f, y - 5.8f, x + i * 17.4f, y);
+                q.lineTo(x + i * 21, y);
+                q.quadTo(x + i * 24.4f, y, x + i * 24.4f, y - 3.6f);
+                end(c);
+            }
+            fill(lit(0xffffbe8c, .4f));
+            c.drawRoundRect(x - 24, y - 23.8f, x + 24, y - 21.6f, 1, 1, p);
+            fill(dim);
+            c.drawRect(x - 16, y - 21.6f, x - 12, y, p);
+            c.drawRect(x + 12, y - 21.6f, x + 16, y, p);
+            fill(brass);
+            c.drawRoundRect(x - 16.8f, y - 18, x - 11.2f, y - 13.6f, 1, 1, p);
+            c.drawRoundRect(x + 11.2f, y - 18, x + 16.8f, y - 13.6f, 1, 1, p);
+            line(c, x - 4.6f, y - 17.4f, x - 4.6f, y - 15, 1.6f, brass);
+            line(c, x + 4.6f, y - 17.4f, x + 4.6f, y - 15, 1.6f, brass);
+            line(c, x - 5.4f, y - 14.6f, x + 5.4f, y - 14.6f, 2.4f, dim);
+            // A label from the last holiday: a sun on the sea.
+            fill(lit(0xff2f8fb0, .3f));
+            c.drawCircle(x + 5, y - 6, 4, p);
+            fill(lit(0xffffd98a, .6f));
+            c.drawArc(x + 2.7f, y - 8.2f, x + 7.3f, y - 3.6f, 180, 180, true, p);
         }
         @Override void play(Canvas c, float t, float touch) {
             sheet(c, 0);
@@ -582,8 +786,8 @@ abstract class Lesson extends Vista {
                 c.restore();
             }
             c.restore();
-            finger(c, 4, 81.6f + 12 * (1 - at(t, .7f, .4f)), at(t, .7f, .3f) * (1 - at(t, 1.8f, .3f)), press);
             off(c);
+            finger(c, 16, 82.6f, beside(), at(t, .7f, .4f) * (1 - at(t, 1.8f, .3f)), press);
         }
         @Override void photo(Canvas c, float w, float h, int which) {
             if (w == 1) super.photo(c, 23.4f, 31.6f, which); else super.photo(c, w, h, which);
@@ -595,7 +799,7 @@ abstract class Lesson extends Vista {
         private final RivaSail sail;
         private final String free, saver;
         Battery(Ui u, Drawable app, String free, String saver) {
-            super(u, app, Hour.GOLD, Hour.DUSK, 8.6f);
+            super(u, app, Hour.GOLD, Hour.DUSK, -1, 8.6f);
             sail = new RivaSail(u);
             this.free = free;
             this.saver = saver;
@@ -604,26 +808,41 @@ abstract class Lesson extends Vista {
         @Override void draw(Canvas c, int sheet) {
             if (sheet == 0) {
                 shore(c, 1, -half + 34, night ? 42 : 72);
-                // A mole to arrive at.
-                float x = half - 12;
-                fill(lit(0xfff6d3ab, .1f));
-                shape(c, x, 146, half + 14, 146, half + 14, 151, x - 5, 151);
-                stones(c, x - 5, 151, half + 14, 163, 5.6f, lit(0xffd9a183, .06f));
+                // A mole to arrive at, with its lamp.
+                float x = half - 15.6f;
+                stones(c, x - 1, 150, half + 14, 163, 5.6f, lit(0xffd9a183, .06f));
+                fill(lit(0xfffce0ba, .1f));
+                shape(c, x + 1, 146.4f, half + 14, 146.4f, half + 14, 150.6f, x - 2, 150.6f);
+                fill(by(0x40152953, 0x55060a20));
+                shape(c, x - 2, 163, half + 14, 163, half + 14, 165.4f, x + 2, 165.4f);
+                c.save();
+                c.scale(.86f, .86f, x + 7.6f, 148);
+                fill(lit(0xfffff3e0, .2f));
+                shape(c, x + 4.6f, 129, x + 9.4f, 129, x + 10.6f, 148, x + 3.4f, 148);
+                fill(lit(0xffe4552f, .3f));
+                shape(c, x + 4.2f, 135, x + 9.8f, 135, x + 10.1f, 140.4f, x + 3.9f, 140.4f);
+                fill(by(0x55fff0b8, 0x40ffca65));
+                c.drawCircle(x + 7, 126, by(5, 8), p);
+                fill(by(0xffffe9a0, 0xffffd98a));
+                c.drawRect(x + 5.2f, 123.6f, x + 8.8f, 129, p);
                 fill(fore);
-                c.drawRoundRect(x + 2, 138, x + 8, 147, 1.6f, 1.6f, p);
-                c.drawRoundRect(x + .6f, 137, x + 9.4f, 140, 1.4f, 1.4f, p);
+                c.drawRoundRect(x + 3.4f, 128.4f, x + 10.6f, 129.8f, .6f, .6f, p);
+                begin(x + 4, 124.2f);
+                q.quadTo(x + 7, 119.6f, x + 10, 124.2f);
+                end(c);
+                c.restore();
             } else super.draw(c, sheet);
         }
         @Override void play(Canvas c, float t, float touch) {
             sheet(c, 0);
             glitter(c, t, 120, 44, -half + 34);
-            float go = ease((t - 2.9f) / 4), from = -half - 32, to = half - 34, x = from + (to - from) * go;
+            float go = ease((t - 2.9f) / 4), from = -half - 32, to = half - 40, x = from + (to - from) * go;
             float bob = .7f * sin(t * 1.5f);
             fill(by(0x88fff2cf, 0x66cfc0e0));
             wave(c, x - 24, 163.4f, 46, 1.6f);
             wave(c, x - 24 - 26 * sin(PI * go), 166, 40, 1.2f);
             sail.draw(c, x, 162 + bob, .46f, 1.6f * sin(t * 1.2f) + 1.4f * sin(PI * go), .8f * sin(PI * go) + .3f * sin(t * 2));
-            done(c, x + 15, 122 + bob, 13, pop(t, 6.9f));
+            done(c, x + 15, 122 + bob, 13, seal(t, 6.9f));
             on(c, u.bg);
             app(c, -28.4f, 37, 15);
             bar(c, -17, 32, 32, 4.4f, Ui.alpha(u.ink, .84f));
@@ -648,7 +867,6 @@ abstract class Lesson extends Vista {
                 box(c, -37, 130 + i * 22, 37, 149 + i * 22, 6.4f, u.surface);
                 bar(c, -31, 138 + i * 22, 36 - i * 9, 3.2f, Ui.alpha(u.muted, .4f));
             }
-            finger(c, 26, 90 + 13 * (1 - at(t, .8f, .5f)), at(t, .8f, .4f) * (1 - at(t, 2.3f, .3f)), press);
             // Asleep, until the boat has arrived.
             float dark = at(t, 2.7f, .4f) * (1 - at(t, 7.5f, .6f));
             if (dark > 0) {
@@ -656,6 +874,7 @@ abstract class Lesson extends Vista {
                 c.drawRect(-GLASS, SKY, GLASS, LOW, p);
             }
             off(c);
+            finger(c, 35.4f, 88, beside(), at(t, .8f, .4f) * (1 - at(t, 2.3f, .3f)), press);
         }
         private float size;
         /** Both names at the size at which the longer one fits. */

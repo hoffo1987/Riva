@@ -31,7 +31,7 @@
     <string name="viewer_hide">Hide controls</string>
     <string name="viewer_show">Show controls</string>
     <string name="viewer_author">Author</string>
-    <string name="viewer_site">From</string>
+    <string name="viewer_site">Source</string>
     <string name="viewer_in_post">In the post</string>
     <string name="viewer_saved">Saved</string>
     <string name="viewer_length">Length</string>
@@ -54,13 +54,13 @@
     <string name="viewer_deleted_photo">Photo deleted</string>
     <string name="viewer_deleted_video">Video deleted</string>
     <string name="viewer_undo">Undo</string>
-    <string name="viewer_kept">Android did not let Riva delete this file. Delete it from the Files app, in Download/Riva.</string>
+    <string name="viewer_kept">Android did not let Riva delete this file. Delete it from the phone’s file manager, in Download/\u2060Riva.</string>
     <string name="viewer_gone">This file is gone</string>
-    <string name="viewer_gone_more">It was moved or deleted outside Riva.</string>
-    <string name="viewer_unreadable">This file cannot be shown here</string>
-    <string name="viewer_unreadable_more">It may be incomplete, or in a format this phone does not read. Another app may open it.</string>
-    <string name="viewer_nothing">There is no file to share</string>
-    <string name="viewer_no_app">No app on this phone can open it</string>
+    <string name="viewer_gone_more">It was moved or deleted outside\u00A0Riva.</string>
+    <string name="viewer_unreadable">Riva cannot show this file</string>
+    <string name="viewer_unreadable_more">It may be incomplete, or in a format this phone does not read. Try opening it with another\u00A0app.</string>
+    <string name="viewer_nothing">There is no file to share.</string>
+    <string name="viewer_no_app">This phone has no app that can open\u00A0it.</string>
     <item name="viewer_next" type="id"/>
     <item name="viewer_previous" type="id"/>
     <item name="viewer_forward" type="id"/>

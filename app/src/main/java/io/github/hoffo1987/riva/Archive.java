@@ -20,7 +20,6 @@ import android.text.InputType;
 import android.text.TextWatcher;
 import android.text.format.DateFormat;
 import android.text.format.DateUtils;
-import android.text.format.Formatter;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -29,6 +28,7 @@ import android.view.VelocityTracker;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
@@ -163,6 +163,12 @@ final class Archive extends Screen {
         stage.addView(loader, u.frame(52, 52, Gravity.CENTER));
         stage.addView(grid.rail, Ui.M, Ui.M);
         stage.addView(crown, new FrameLayout.LayoutParams(Ui.M, Ui.W, Gravity.TOP));
+        // The bar is drawn over the list, but it is read before it.
+        crown.setId(View.generateViewId());
+        for (View v : new View[]{crown, grid, hollow}) {
+            v.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+            if (v != crown) v.setAccessibilityTraversalAfter(crown.getId());
+        }
         stage.addOnUnhandledKeyEventListener((v, e) -> key(e));
         MAIN.postDelayed(waiting, 300);
         return view = stage;
@@ -398,27 +404,26 @@ final class Archive extends Screen {
         LinearLayout words = u.col();
         Scene.Kind look = Scene.Kind.EMPTY;
         if (m.all == 0) {
-            u.add(words, u.title(R.string.archive_empty, 22));
+            u.add(words, u.section(R.string.archive_empty));
             u.gap(words, 8);
-            u.add(words, u.text(R.string.archive_empty_more, 14.5f, false, u.muted));
-            u.gap(words, 22);
-            TextView paste = u.button(R.string.paste_and_save, true, a::paste);
-            u.add(words, paste, u.wide() || u.landscape() ? Ui.W : Ui.M, Ui.W);
-            u.gap(words, 6);
-            TextView pick = u.plain(R.string.archive_import, a::pickFiles);
-            u.add(words, pick, u.wide() || u.landscape() ? Ui.W : Ui.M, Ui.W);
+            u.add(words, u.body(R.string.archive_empty_more));
+            u.gap(words, 24);
+            // The link goes in from the dock, which is always there. Here is only what the dock does not do.
+            u.add(words, u.button(R.string.archive_import, false, a::pickFiles), Ui.W, Ui.W);
         } else {
-            boolean hearts = q.liked && q.text.isEmpty() && q.kind == 0 && q.site.isEmpty() && q.author.isEmpty();
+            boolean typed = !q.text.isEmpty(), hearts = q.liked && !typed && q.kind == 0 && q.site.isEmpty() && q.author.isEmpty();
             look = hearts ? Scene.Kind.FAVORITES : Scene.Kind.SEARCH;
-            u.add(words, u.title(hearts ? R.string.archive_none_liked : R.string.archive_none, 22));
-            u.gap(words, 8);
-            CharSequence why = hearts ? a.getText(R.string.archive_none_liked_more) : q.text.isEmpty() ? a.getText(R.string.archive_none_filter) :
-                    a.getString(R.string.archive_none_query, q.text);
-            TextView line = u.text(why, 14.5f, false, u.muted);
+            // The title names what was looked for, but a pasted page would push the remedy off the screen.
+            String asked = q.text.length() > 40 ? q.text.substring(0, q.text.offsetByCodePoints(0, q.text.codePointCount(0, 39))).trim() + "\u2026" : q.text;
+            TextView line = u.section(typed ? a.getString(R.string.archive_none_query, asked) : a.getText(hearts ? R.string.archive_none_liked : R.string.archive_none));
             line.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
             u.add(words, line);
-            u.gap(words, 22);
-            u.add(words, u.button(R.string.archive_reset, true, this::reset), Ui.W, Ui.W);
+            u.gap(words, 8);
+            u.add(words, u.body(hearts ? R.string.archive_none_liked_more : typed ? R.string.archive_none_query_more : R.string.archive_none_filter));
+            u.gap(words, 24);
+            // The button says exactly what it takes away.
+            int remedy = hearts || typed && q.narrow() ? R.string.archive_reset : typed ? R.string.archive_clear : R.string.archive_unfilter;
+            u.add(words, u.button(remedy, true, this::reset), Ui.W, Ui.W);
         }
         LinearLayout box = (LinearLayout) hollow.getChildAt(0);
         if (box != null && box.getTag() == look) {
@@ -441,7 +446,12 @@ final class Archive extends Screen {
     private void seat() {
         View box = hollow.getChildAt(0);
         int side = u.dp(u.margin());
-        if (box != null) box.setPadding(safe.left + side, crown.open + u.dp(u.heightDp() < 640 ? 0 : 20), safe.right + side, safe.bottom + u.dp(24));
+        if (box == null) return;
+        // While the keyboard is open the room is for the words and their button.
+        boolean typing = a.keyboard > 0;
+        ViewGroup page = (ViewGroup) box;
+        for (int i = 0; i < 2; i++) page.getChildAt(i).setVisibility(typing ? View.GONE : View.VISIBLE);
+        box.setPadding(safe.left + side, crown.open + u.dp(u.heightDp() < 640 && !typing ? 0 : 20), safe.right + side, safe.bottom + u.dp(24));
     }
     private void reset() {
         ask.kind = 0;
@@ -502,21 +512,28 @@ final class Archive extends Screen {
         tools = a.dock.upright() ? u.col() : u.row();
         u.pad(tools, 6, 6, 6, 6);
         tools.setGravity(Gravity.CENTER);
-        tool("share", R.string.archive_share, this::share);
-        tool("heart", R.string.archive_like, this::like);
-        tool("trash", R.string.archive_delete, this::delete);
+        tool("share", R.string.archive_share, u.ink, this::share);
+        tool("heart", R.string.archive_like, u.ink, this::like);
+        tool("trash", R.string.archive_delete, u.error, this::delete);
+        // What cannot be repeated stands a little apart.
+        LinearLayout.LayoutParams apart = (LinearLayout.LayoutParams) tools.getChildAt(2).getLayoutParams();
+        if (a.dock.upright()) apart.topMargin = u.dp(12); else apart.setMarginStart(u.dp(12));
         tools();
         a.dock.context(tools);
     }
-    private void tool(String icon, int label, Runnable act) {
+    private void tool(String icon, int label, int color, Runnable act) {
         LinearLayout b = u.col();
         b.setGravity(Gravity.CENTER);
         b.setBackground(u.shape(0, 26));
-        ImageView glyph = u.icon(icon, u.onAccent, 23);
-        u.add(b, glyph, 26, 24);
+        int wide = Math.min(u.dp(Math.round(104 * Math.max(1, u.fontScale))), u.dp(u.widthDp() - 48 - 12) / 3);
+        u.add(b, u.icon(icon, color, 24), 24, 24);
         if (!a.dock.upright()) {
-            u.gap(b, 3);
-            TextView t = u.one(a.getText(label), 12.5f, true, u.onAccent);
+            u.gap(b, 4);
+            TextView t = u.one(a.getText(label), 12, true, color);
+            // The longest of the three names stays whole at any size of text.
+            float longest = 0, room = wide - u.dp(12);
+            for (int s : new int[]{R.string.archive_share, R.string.archive_like, R.string.archive_delete}) longest = Math.max(longest, t.getPaint().measureText(a.getString(s)));
+            if (longest > room) t.setTextSize(TypedValue.COMPLEX_UNIT_PX, t.getTextSize() * room / longest);
             t.setGravity(Gravity.CENTER);
             u.add(b, t, Ui.W, Ui.W);
         }
@@ -524,16 +541,15 @@ final class Archive extends Screen {
         b.setTooltipText(a.getText(label));
         b.setAccessibilityDelegate(Ui.BUTTON);
         u.press(b, act);
-        int wide = Math.min(u.dp(Math.round(104 * Math.max(1, a.getResources().getConfiguration().fontScale))), (u.dp(u.widthDp() - 48)) / 3);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(a.dock.upright() ? u.dp(54) : wide, Ui.W);
-        b.setMinimumHeight(u.dp(52));
+        b.setMinimumHeight(u.dp(56));
         tools.addView(b, p);
     }
     boolean liked(List<Library.Item> files) {
         for (Library.Item f : files) if (!likes.contains(f.uri.toString())) return false;
         return !files.isEmpty();
     }
-    /** The heart says what a tap will do. */
+    /** The heart is full for a favorite, and its spoken name says what a tap will do. The word under it stays, as in the viewer. */
     private void tools() {
         if (tools == null) return;
         LinearLayout b = (LinearLayout) tools.getChildAt(1);
@@ -542,9 +558,8 @@ final class Archive extends Screen {
         boolean moved = b.getTag() != null;
         b.setTag(on);
         ImageView glyph = (ImageView) b.getChildAt(0);
-        u.swap(glyph, on ? "liked" : "heart", u.onAccent, 23);
-        CharSequence label = a.getText(on ? R.string.archive_unlike : R.string.archive_like);
-        if (b.getChildCount() > 1) ((TextView) b.getChildAt(2)).setText(label);
+        u.swap(glyph, on ? "liked" : "heart", on ? u.sail : u.ink, 24);
+        b.setSelected(on);
         CharSequence full = a.getText(on ? R.string.viewer_unlike : R.string.viewer_like);
         b.setContentDescription(full);
         b.setTooltipText(full);
@@ -664,7 +679,7 @@ final class Archive extends Screen {
 
     private void order() {
         LinearLayout box = u.col();
-        u.add(box, u.title(R.string.archive_order, 22));
+        u.add(box, u.section(R.string.archive_order));
         u.gap(box, 16);
         Sheet[] sheet = new Sheet[1];
         LinearLayout views = u.row();
@@ -672,26 +687,28 @@ final class Archive extends Screen {
         for (int i = 0; i < 2; i++) {
             boolean asList = i == 1, on = asList == list;
             LinearLayout card = u.tight() ? u.col() : u.row();
-            GradientDrawable d = u.shape(on ? u.accent : u.surface, 28);
-            float big = u.dp(28), small = u.dp(6), l = i == 0 ? big : small, r = i == 0 ? small : big;
+            GradientDrawable d = u.shape(u.surface, 28);
+            float big = u.dp(28), small = u.dp(4), l = i == 0 ? big : small, r = i == 0 ? small : big;
             if (stage.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL) { float t = l; l = r; r = t; }
             d.setCornerRadii(new float[]{l, l, r, r, r, r, l, l});
             card.setBackground(d);
             card.setGravity(Gravity.CENTER);
             card.setMinimumHeight(u.dp(72));
             u.pad(card, 12, 12, 12, 12);
-            u.add(card, u.icon(asList ? "list" : "grid", on ? u.onAccent : u.muted, 24), 24, 24);
-            u.gap(card, u.tight() ? 6 : 12);
-            TextView t = u.text(asList ? R.string.archive_list : R.string.archive_mosaic, 16, true, on ? u.onAccent : u.ink);
-            u.add(card, t, Ui.W, Ui.W);
+            ImageView glyph = u.icon(asList ? "list" : "grid", on ? u.onTint : u.ink, 24);
+            if (on) ((RivaIcon) glyph.getDrawable()).full();
+            u.add(card, glyph, 24, 24);
+            u.gap(card, u.tight() ? 4 : 12);
+            u.add(card, u.text(asList ? R.string.archive_list : R.string.archive_mosaic, 16, on, u.ink), Ui.W, Ui.W);
+            u.chosen(card, on);
             radio(card, on);
             u.press(card, () -> { sheet[0].close(); a.prefs().edit().putBoolean("grid", !asList).apply(); });
             LinearLayout.LayoutParams half = new LinearLayout.LayoutParams(0, Ui.M, 1);
-            half.setMarginStart(i == 0 ? 0 : u.dp(3));
+            half.setMarginStart(i == 0 ? 0 : u.dp(4));
             views.addView(card, half);
         }
         u.add(box, views);
-        u.gap(box, 14);
+        u.gap(box, 16);
         int[] names = {R.string.archive_newest, R.string.archive_oldest, R.string.archive_largest, R.string.archive_longest};
         View[] rows = new View[names.length];
         for (int i = 0; i < rows.length; i++) {
@@ -699,11 +716,12 @@ final class Archive extends Screen {
             boolean on = ask.sort == i;
             LinearLayout r = u.row();
             r.setBackground(u.shape(u.surface, 28));
-            r.setMinimumHeight(u.dp(60));
-            u.pad(r, 20, 10, 14, 10);
-            u.flex(r, u.text(names[i], 16, true, on ? u.accent : u.ink));
-            View tick = on ? u.badge("tick", Forms.Kind.SHELL, u.accent, u.onAccent, 32) : new View(a);
-            u.add(r, tick, 32, 32);
+            r.setMinimumHeight(u.dp(56));
+            u.pad(r, 20, 12, 16, 12);
+            u.flex(r, u.text(names[i], 16, on, u.ink));
+            u.gap(r, 12);
+            u.add(r, on ? u.icon("tick", u.onTint, 24) : new View(a), 24, 24);
+            u.chosen(r, on);
             radio(r, on);
             u.press(r, () -> { sheet[0].close(); a.prefs().edit().remove("sortBefore").putInt("sort", which).apply(); });
             rows[i] = r;
@@ -756,6 +774,7 @@ final class Archive extends Screen {
         int side = u.dp(u.margin());
         boolean rtl = stage.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
         grid.sides(side + (rtl ? r.right : r.left), side + (rtl ? r.left : r.right), r.bottom + u.dp(12));
+        crown.fit();
         crown.requestLayout();
         seat();
         if (placed) return;
@@ -816,7 +835,7 @@ final class Archive extends Screen {
     }
 
     /**
-     * Title, search and filters over the list. While the list moves the title shrinks and the search field slides up
+     * Title with the count beside it, search and filters over the list. While the list moves the title shrinks and the search field slides up
      * beside it, so what stays on screen is one bar and one line of filters.
      */
     @SuppressLint("ViewConstructor")
@@ -827,12 +846,21 @@ final class Archive extends Screen {
         private final TextView title, count;
         private final LinearLayout field, usual, special, line;
         private final HorizontalScrollView strip;
-        private final ImageView glass, clear, whole;
+        private final ImageView clear, every;
+        private final GradientDrawable edge = u.shape(u.surface, 28);
         private final Paint back = new Paint();
         /** On its side there is no room for two states, and on a large screen no need: one bar as wide as the grid, with the count under the title. */
         private final boolean large = u.wide() && !u.landscape(), flat = large || u.landscape();
         private float fold = flat ? 1 : 0, wide, was = -1, morph = 1;
-        private ValueAnimator reveal, slide;
+        /** The count goes under the title when there is little room, and that does not change while files are selected. */
+        private boolean stack, beside;
+        /** Size of the title with the bar open, 1 when it fits. */
+        private float big = 1;
+        private String whole = "", brief = "";
+        private ValueAnimator reveal, slide, entry;
+        /** What has just taken the place of something else, 0..1: the icons and, when it has no figures to roll, the title. */
+        private float come = 1;
+        private boolean rolls = true;
         private final List<Chip> chips = new ArrayList<>();
         private final int slop = ViewConfiguration.get(a).getScaledTouchSlop();
         private float downX, downY, last;
@@ -843,7 +871,7 @@ final class Archive extends Screen {
             super(a);
             setWillNotDraw(false);
             back.setColor(u.bg);
-            title = u.title(R.string.tab_archive, 34);
+            title = u.page(R.string.tab_archive);
             title.setSingleLine();
             title.setPivotY(0);
             addView(title);
@@ -851,10 +879,11 @@ final class Archive extends Screen {
             addView(count);
 
             field = u.row();
-            field.setBackground(u.shape(u.surface, 26));
-            glass = u.icon("search", u.muted, 22);
-            u.add(field, glass, 48, 48);
+            field.setBackground(edge);
+            u.gap(field, 4);
+            u.add(field, u.icon("search", u.muted, 24), 48, 48);
             search = new EditText(a);
+            u.caret(search);
             search.setBackground(null);
             search.setTypeface(u.regular);
             search.setTextSize(16);
@@ -872,9 +901,10 @@ final class Archive extends Screen {
                 search.setText("");
                 if (!search.isFocused()) type();
             });
-            clear.setImageDrawable(u.pict("close", u.muted, 18));
+            clear.setImageDrawable(u.pict("close", u.muted, 20));
             clear.setVisibility(GONE);
             u.add(field, clear, 48, 48);
+            u.gap(field, 4);
             field.setOnClickListener(v -> type());
             field.setTooltipText(a.getText(R.string.archive_search_more));
             field.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -886,7 +916,6 @@ final class Archive extends Screen {
                 @Override public void onTextChanged(CharSequence s, int b, int c, int d) {}
                 @Override public void afterTextChanged(Editable s) {
                     clear.setVisibility(s.length() > 0 ? VISIBLE : GONE);
-                    glass.setImageDrawable(u.pict("search", s.length() > 0 ? u.accent : u.muted, 22));
                     String next = s.toString().trim();
                     if (next.equals(ask.text)) return;
                     boolean step = next.isEmpty() != ask.text.isEmpty();
@@ -901,25 +930,19 @@ final class Archive extends Screen {
             u.add(usual, u.action("sort", R.string.archive_order, Archive.this::order), 48, 48);
             addView(usual);
             special = u.row();
-            whole = u.action("select", R.string.archive_pick_all, Archive.this::all);
-            u.add(special, whole, 48, 48);
+            every = u.action("select", R.string.archive_pick_all, Archive.this::all);
+            u.add(special, every, 48, 48);
             u.add(special, u.action("close", R.string.archive_leave, Archive.this::leave), 48, 48);
             special.setVisibility(GONE);
             addView(special);
 
-            strip = new HorizontalScrollView(a) {
-                /** The whole height of the line belongs to the chips. */
-                @Override public boolean dispatchTouchEvent(MotionEvent e) {
-                    float y = e.getY(), top = line.getTop() + line.getPaddingTop(), end = line.getBottom() - line.getPaddingBottom();
-                    e.offsetLocation(0, Math.max(top + 1, Math.min(end - 1, y)) - y);
-                    return super.dispatchTouchEvent(e);
-                }
-            };
+            strip = new HorizontalScrollView(a);
             strip.setHorizontalScrollBarEnabled(false);
             strip.setOverScrollMode(OVER_SCROLL_NEVER);
             strip.setClipToPadding(false);
             line = u.row();
-            u.pad(line, 0, 4, 0, 4);
+            // A filter that gets narrower is still drawn wide for a moment.
+            line.setClipChildren(false);
             strip.addView(line);
             addView(strip);
         }
@@ -940,52 +963,96 @@ final class Archive extends Screen {
 
         void words() {
             ArchiveGrid.Model m = grid.model;
-            CharSequence head, under = "";
+            CharSequence head;
+            whole = brief = "";
             if (selecting()) {
                 List<Library.Item> files = chosenIn(m);
                 head = getResources().getQuantityString(R.plurals.archive_picked, picks.size(), picks.size());
                 long bytes = 0;
                 for (Library.Item f : files) bytes += f.bytes;
-                under = Formatter.formatShortFileSize(a, bytes);
-                boolean on = whole();
-                if (!Boolean.valueOf(on).equals(whole.getTag())) {
-                    whole.setTag(on);
+                whole = brief = Say.size(a, bytes);
+                boolean on = Archive.this.whole();
+                if (!Boolean.valueOf(on).equals(every.getTag())) {
+                    every.setTag(on);
                     CharSequence label = a.getText(on ? R.string.archive_pick_none : R.string.archive_pick_all);
-                    whole.setContentDescription(label);
-                    whole.setTooltipText(label);
-                    whole.setImageDrawable(u.pict("select", on ? u.accent : u.ink, 23));
+                    every.setContentDescription(label);
+                    every.setTooltipText(label);
+                    RivaIcon glyph = u.pict("select", u.ink, 24);
+                    every.setImageDrawable(on ? glyph.full() : glyph);
                 }
             } else {
                 head = a.getText(R.string.tab_archive);
                 if (m != null && m.all > 0) {
                     String files = getResources().getQuantityString(R.plurals.archive_files, m.all, m.all);
                     if (m.files.size() != m.all) files = a.getString(R.string.archive_some, m.files.size(), files);
-                    under = m.files.isEmpty() ? files : a.getString(R.string.archive_sum, files, Formatter.formatShortFileSize(a, m.bytes));
+                    brief = files;
+                    whole = m.files.isEmpty() ? files : a.getString(R.string.archive_sum, files, Say.size(a, m.bytes));
                 }
             }
             boolean kind = selecting() != (special.getVisibility() == VISIBLE);
-            if (!under.toString().contentEquals(count.getText())) {
-                count.setText(under);
-                if (count instanceof Digits) ((Digits) count).roll();
-            }
             if (!head.toString().contentEquals(title.getText())) {
                 title.setText(head);
                 if (selecting() && !kind && title instanceof Digits) ((Digits) title).roll();
                 if (isLaidOut()) glide();
             }
-            title.setAccessibilityLiveRegion(selecting() ? ACCESSIBILITY_LIVE_REGION_POLITE : ACCESSIBILITY_LIVE_REGION_NONE);
             boolean empty = m != null && m.all == 0;
             if (empty != bare) {
                 bare = empty;
-                // Nothing to put in order.
-                usual.getChildAt(1).setVisibility(empty ? GONE : VISIBLE);
+                // Nothing to put in order, and the page itself offers to bring files in.
+                usual.setVisibility(empty || selecting() ? GONE : VISIBLE);
                 requestLayout();
             }
+            boolean under = stack;
+            fit();
+            // The field is lower with the count over it.
+            if (under != stack) requestLayout();
+            title.setAccessibilityLiveRegion(selecting() ? ACCESSIBILITY_LIVE_REGION_POLITE : ACCESSIBILITY_LIVE_REGION_NONE);
             if (!kind) return;
             special.setVisibility(selecting() ? VISIBLE : GONE);
-            usual.setVisibility(selecting() ? GONE : VISIBLE);
-            u.fx.count(title);
-            u.fx.fadeIn(selecting() ? special : usual);
+            usual.setVisibility(selecting() || bare ? GONE : VISIBLE);
+            rolls = title instanceof Digits && ((Digits) title).roll();
+            if (entry != null) entry.cancel();
+            come = 1;
+            if (!u.fx.enabled() || !isLaidOut()) { move(); return; }
+            // Kept as a value, because place() decides how much is seen of each part at every pass.
+            come = 0;
+            entry = ValueAnimator.ofFloat(0, 1);
+            entry.setInterpolator(Motion.EFFECT);
+            entry.setDuration(Motion.EFFECT.millis);
+            entry.addUpdateListener(v -> { come = (float) v.getAnimatedValue(); move(); });
+            entry.start();
+            move();
+        }
+        /** What the count says and how large the title is. Worked out when the words or the width change, never while scrolling. */
+        void fit() {
+            Paint small = count.getPaint(), tall = title.getPaint();
+            float room = (across > 0 ? across : u.dp(u.widthDp())) - safe.left - safe.right - 2 * side() - u.dp(96 - 12 + 4), air = u.dp(10);
+            float tw = tall.measureText(title.getText().toString());
+            stack = !flat && !bare && crowded(room - air, small, tall);
+            big = Math.min(1, room / Math.max(1, tw));
+            beside = false;
+            String says = whole;
+            if (!flat && !stack) for (String s : new String[]{whole, brief}) {
+                float left = (room - air - small.measureText(s)) / Math.max(1, tw);
+                // The name of the page keeps its size as long as the count can be shorter. A selection has less to lose.
+                if (left < (selecting() ? .58f : s.equals(brief) ? .8f : 1)) continue;
+                big = Math.min(1, left);
+                beside = true;
+                says = s;
+                break;
+            }
+            count.setContentDescription(whole);
+            if (says.contentEquals(count.getText())) { move(); return; }
+            count.setText(says);
+            if (count instanceof Digits) ((Digits) count).roll();
+        }
+        /** Whether the longest count of this archive, filtered or selected, has no room beside the smallest title. */
+        private boolean crowded(float room, Paint small, Paint tall) {
+            int most = 8;
+            for (int n = grid.model != null ? grid.model.all : a.items != null ? a.items.size() : 888; n > 9; n /= 10) most = most * 10 + 8;
+            String files = getResources().getQuantityString(R.plurals.archive_files, most, most);
+            return tall.measureText(a.getString(R.string.tab_archive)) * .8f + small.measureText(a.getString(R.string.archive_some, most, files)) > room
+                    || tall.measureText(getResources().getQuantityString(R.plurals.archive_picked, most, most)) * .58f + small.measureText(Say.size(a, 888_000_000)) > room;
         }
         private List<Library.Item> chosenIn(ArchiveGrid.Model m) { return a.items == null ? Collections.emptyList() : chosen(); }
         /** The field glides to the room that a longer or shorter title leaves. */
@@ -1004,13 +1071,15 @@ final class Archive extends Screen {
             if (on) prepare();
             float from = shown, to = on ? 1 : 0;
             if (reveal != null) reveal.cancel();
-            if (!u.fx.enabled() || !isLaidOut()) { shown = to; move(); return; }
+            if (!u.fx.enabled() || !isLaidOut()) { shown = to; rim(); move(); return; }
             reveal = ValueAnimator.ofFloat(0, 1);
             reveal.setInterpolator(Motion.EFFECT);
             reveal.setDuration(Motion.EFFECT.millis);
-            reveal.addUpdateListener(v -> { shown = from + (to - from) * (float) v.getAnimatedValue(); move(); });
+            reveal.addUpdateListener(v -> { shown = from + (to - from) * (float) v.getAnimatedValue(); rim(); move(); });
             reveal.start();
         }
+        /** The field that is being written in has an edge. */
+        private void rim() { edge.setStroke(shown > 0 ? u.dp(2) : 0, Ui.alpha(u.accent, clamp(shown))); }
         /** 1 while the search field covers the folded title. */
         private float shown;
 
@@ -1036,14 +1105,43 @@ final class Archive extends Screen {
                     LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(Ui.W, Ui.W);
                     // A little more room where the subject changes.
                     boolean turn = !before.isEmpty() && (before.equals("liked") || before.charAt(0) != key.charAt(0) && key.charAt(0) == 'a' && before.charAt(0) == 's');
-                    p.setMarginStart(before.isEmpty() ? 0 : u.dp(turn ? 14 : 6));
+                    p.setMarginStart(before.isEmpty() ? 0 : u.dp(turn ? 16 : 8));
                     line.addView(c, p);
                     before = key;
                 }
             }
             mark();
         }
-        void mark() { for (Chip c : chips) c.set(on(c.key)); }
+        /** The line is measured once for the new state, then everything goes from where it was to its place. */
+        void mark() {
+            boolean turns = false, run = u.fx.enabled() && isLaidOut() && !line.isLayoutRequested();
+            for (Chip c : chips) {
+                turns |= !Boolean.valueOf(on(c.key)).equals(c.on);
+                run &= c.on != null;
+            }
+            if (!turns) return;
+            if (turn != null) turn.cancel();
+            for (Chip c : chips) {
+                if (run) c.hold();
+                c.set(on(c.key));
+                if (!run) c.go(1);
+            }
+            if (!run) return;
+            ValueAnimator go = turn = ValueAnimator.ofFloat(0, 1);
+            go.setInterpolator(Motion.QUICK);
+            go.setDuration(Motion.QUICK.millis);
+            go.addUpdateListener(v -> { for (Chip c : chips) c.go((float) v.getAnimatedValue()); });
+            line.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+                @Override public boolean onPreDraw() {
+                    line.getViewTreeObserver().removeOnPreDrawListener(this);
+                    if (turn != go) return true;
+                    for (Chip c : chips) c.go(0);
+                    go.start();
+                    return true;
+                }
+            });
+        }
+        private ValueAnimator turn;
         private boolean on(String key) {
             switch (key) {
                 case "all": return !ask.narrow();
@@ -1071,36 +1169,55 @@ final class Archive extends Screen {
             }
             mark();
             ask(true);
+            // A filter that was half out of sight comes in whole, with a little of the next one.
+            strip.post(() -> {
+                for (Chip c : chips) if (c.key.equals(key)) {
+                    int spare = u.dp(48), from = c.getLeft() + strip.getPaddingLeft() - spare, to = c.getRight() + strip.getPaddingLeft() + spare - strip.getWidth(), now = strip.getScrollX();
+                    int next = now > from ? from : now < to ? to : now;
+                    if (u.fx.enabled()) strip.smoothScrollTo(next, 0); else strip.scrollTo(next, 0);
+                }
+            });
         }
 
-        /** A filter fills up and squares its corners when it is on. */
+        /** A filter: tint, a heavier word and a tick when it is on, 40 dp to see and 48 to touch. The mark of a site gives its place to the tick. */
         private final class Chip extends LinearLayout {
             final String key;
-            private final GradientDrawable fill = u.shape(u.surface, 22);
+            Boolean on;
             private final TextView label;
-            private Boolean on;
-            private float amount;
-            private ValueAnimator turn;
+            private final View mark, slot;
+            private final RivaIcon tick = u.pict("tick", u.onTint, 16);
+            private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+            /** How chosen it looks, 0..1, and how wide it is drawn. */
+            private float amount, wide = -1;
+            /** What was on screen before the last change: place in the line, width, place of the word, amount. */
+            private float left, width, word, much;
 
             Chip(String key) {
                 super(a);
                 this.key = key;
                 setGravity(Gravity.CENTER_VERTICAL);
                 setMinimumHeight(u.dp(48));
+                // The word travels over the padding while the width moves.
+                setClipChildren(false);
+                setClipToPadding(false);
                 char kind = key.charAt(0);
                 boolean site = kind == 's', author = kind == 'a' && !key.equals("all");
-                u.pad(this, site ? 7 : 16, 4, 16, 4);
-                if (site) {
-                    u.add(this, key.equals("sImport") ? u.badge("phone", Forms.Kind.PEBBLE, u.tint, u.onTint, 30) : u.site(key.substring(1), 30), 30, 30);
-                    u.gap(this, 8);
-                }
+                u.pad(this, site ? 6 : 16, 8, 16, 8);
+                mark = !site ? null : key.equals("sImport") ? u.badge("phone", Forms.Kind.PEBBLE, u.tint, u.onTint, 28) : u.site(key.substring(1), 28);
+                slot = site ? mark : new View(a);
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(u.dp(site ? 28 : 16), u.dp(site ? 28 : 16));
+                p.setMarginEnd(u.dp(site ? 8 : 6));
+                addView(slot, p);
                 label = u.one(key.equals("all") ? a.getText(R.string.archive_everything) : key.equals("photo") ? a.getText(R.string.archive_photos) :
                         key.equals("video") ? a.getText(R.string.archive_videos) : key.equals("liked") ? a.getText(R.string.archive_favorites) :
-                        author ? "@" + key.substring(1) : site(key.substring(1)), 14, true, u.ink);
+                        author ? Say.who(key.substring(1)) : site(key.substring(1)), 14, false, u.ink);
                 label.setMaxWidth(u.dp(190));
                 addView(label, Ui.W, Ui.W);
-                setBackground(fill);
+                // The shape is for the finger and the keyboard. The fill is drawn here, because its width moves.
+                setBackground(new Ui.Inset(u.shape(u.surface, 20), 0, u.dp(4)));
                 u.press(this, () -> choose(key));
+                setBackground(null);
+                setWillNotDraw(false);
                 setAccessibilityDelegate(new AccessibilityDelegate() {
                     @Override public void onInitializeAccessibilityNodeInfo(View v, AccessibilityNodeInfo n) {
                         super.onInitializeAccessibilityNodeInfo(v, n);
@@ -1113,53 +1230,75 @@ final class Archive extends Screen {
             }
             void set(boolean value) {
                 if (on != null && on == value) return;
-                boolean run = on != null && u.fx.enabled() && isLaidOut();
                 on = value;
                 setSelected(value);
-                if (turn != null) turn.cancel();
-                float from = amount, to = value ? 1 : 0;
-                if (!run) { shape(to); return; }
-                turn = ValueAnimator.ofFloat(0, 1);
-                turn.setInterpolator(Motion.QUICK);
-                turn.setDuration(Motion.QUICK.millis);
-                turn.addUpdateListener(v -> shape(from + (to - from) * (float) v.getAnimatedValue()));
-                turn.start();
+                label.setTypeface(value ? u.heavy : u.regular);
+                if (mark == null) slot.setVisibility(value ? INVISIBLE : GONE);
             }
-            private void shape(float v) {
-                amount = v;
-                float t = Math.max(0, Math.min(1, v));
-                fill.setColor(Ui.mix(u.surface, u.accent, t));
-                fill.setCornerRadius(u.density * (24 - 10 * v));
-                label.setTextColor(Ui.mix(u.ink, u.onAccent, t));
+            private boolean rtl() { return line.getLayoutDirection() == LAYOUT_DIRECTION_RTL; }
+            /** Distance from the start of the line, and of the word from the start of the chip. */
+            private float left() { return rtl() ? line.getWidth() - getRight() : getLeft(); }
+            private float word() { return rtl() ? getWidth() - label.getRight() : label.getLeft(); }
+            void hold() {
+                int way = rtl() ? -1 : 1;
+                left = left() + way * getTranslationX();
+                width = wide < 0 ? getWidth() : wide;
+                word = word() + way * label.getTranslationX();
+                much = amount;
+            }
+            /** From what was held, at 0, to how things are, at 1. */
+            void go(float t) {
+                int way = rtl() ? -1 : 1;
+                amount = clamp(t >= 1 ? on ? 1 : 0 : much + ((on ? 1 : 0) - much) * t);
+                setTranslationX(t >= 1 ? 0 : way * (left - left()) * (1 - t));
+                label.setTranslationX(t >= 1 ? 0 : way * (word - word()) * (1 - t));
+                wide = t >= 1 ? -1 : width + (getWidth() - width) * t;
+                label.setTextColor(Ui.mix(u.ink, u.onTint, amount));
+                if (mark != null) mark.setAlpha(1 - amount);
+                tick.reveal(amount);
+                invalidate();
+            }
+            @Override protected void onDraw(Canvas c) {
+                float w = wide < 0 ? getWidth() : wide, from = rtl() ? getWidth() - w : 0, up = u.dp(4), round = getHeight() / 2f - up;
+                fill.setColor(Ui.mix(u.surface, u.tint, amount));
+                c.drawRoundRect(from, up, from + w, getHeight() - up, round, round, fill);
+                if (amount <= 0) return;
+                // Always 6 dp before the word.
+                float at = u.dp(mark == null ? 16 : 6 + 28 + 8 - 6 - 16);
+                int save = c.save();
+                c.translate(rtl() ? getWidth() - at - tick.getIntrinsicWidth() : at, (getHeight() - tick.getIntrinsicHeight()) / 2f);
+                tick.setAlpha(Math.round(255 * amount));
+                tick.draw(c);
+                c.restoreToCount(save);
             }
         }
+        private float clamp(float v) { return Math.max(0, Math.min(1, v)); }
 
         // Places
 
         @Override protected void onMeasure(int ws, int hs) {
-            int w = across = MeasureSpec.getSize(ws), free = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+            int w = MeasureSpec.getSize(ws), free = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+            if (w != across) { across = w; fit(); }
             title.measure(free, free);
             count.measure(MeasureSpec.makeMeasureSpec(Math.max(0, w - safe.left - safe.right - 2 * side()), MeasureSpec.AT_MOST), free);
             usual.measure(free, free);
             special.measure(free, free);
             strip.setPadding(safe.left + side(), 0, safe.right + side(), 0);
             strip.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), free);
-            int tall = tall(), row = bare ? 0 : strip.getMeasuredHeight() + u.dp(4);
-            folded = bar() + tall + (bare ? u.dp(8) : gap()) + row;
-            open = flat ? folded : fieldTop() + (bare ? 0 : u.dp(4) + tall + u.dp(6)) + row;
+            int row = bare ? 0 : strip.getMeasuredHeight() + u.dp(4);
+            folded = bar() + tall(true) + (bare ? u.dp(8) : gap()) + row;
+            open = flat ? folded : fieldTop() + (bare ? 0 : tall(false) + u.dp(8)) + row;
             if (bare) folded = open;
             setMeasuredDimension(w, open);
         }
         private int side() { return u.dp(u.margin()); }
-        private int bar() { return safe.top + u.dp(large ? 18 : 6); }
-        private int gap() { return u.dp(large ? 12 : 4); }
+        private int bar() { return safe.top + u.dp(large ? 18 : flat ? 16 : 6); }
+        private int gap() { return u.dp(large ? 8 : 4); }
         private int across;
-        /** Height of the field, more than 48 dp only for very large text. */
-        private int tall() { return Math.max(u.dp(large ? 56 : 48), Math.round(search.getPaint().getFontSpacing()) + u.dp(16)); }
-        private float big() { return Math.min(1, (across - safe.left - safe.right - 2 * side() - usual.getMeasuredWidth()) / (float) Math.max(1, title.getMeasuredWidth())); }
-        private int fieldTop() {
-            return safe.top + u.dp(14) + Math.round(title.getMeasuredHeight() * big()) + u.dp(5) + count.getMeasuredHeight() + u.dp(14);
-        }
+        /** Height of the field, more only for very large text. */
+        private int tall(boolean small) { return Math.max(u.dp(large || !small ? 56 : 48), Math.round(search.getPaint().getFontSpacing()) + u.dp(16)); }
+        private int top() { return safe.top + u.dp(18); }
+        private int fieldTop() { return top() + title.getMeasuredHeight() + (stack ? u.dp(4) + count.getMeasuredHeight() : 0) + u.dp(16); }
         @Override protected void onLayout(boolean changed, int l, int t, int r, int b) { place(); }
 
         void fold(float value) {
@@ -1175,30 +1314,32 @@ final class Archive extends Screen {
             if (getWidth() == 0) return;
             boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
             float c = bare && !flat ? 0 : fold;
-            int tall = tall(), from = side() + (rtl ? safe.right : safe.left), to = getWidth() - side() - (rtl ? safe.left : safe.right);
+            int tall = Math.round(flat ? tall(true) : mix(tall(false), tall(true), c)), from = side() + (rtl ? safe.right : safe.left), to = getWidth() - side() - (rtl ? safe.left : safe.right);
             int bar = bar(), tw = title.getMeasuredWidth(), th = title.getMeasuredHeight(), acts = usual.getMeasuredWidth();
             // Icons sit in 48 dp boxes: their drawing, not the box, lines up with the margin.
             int actsX = to - acts + u.dp(12);
-            float big = big(), small = Math.min(big, TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, large ? 30 : flat ? 22 : 20, getResources().getDisplayMetrics()) / title.getTextSize());
+            float small = Math.min(big, TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, large ? 30 : flat ? 22 : 20, getResources().getDisplayMetrics()) / title.getTextSize());
             small = Math.min(small, (actsX - from - tall - u.dp(14)) / (float) Math.max(1, tw));
             float size = mix(big, small, c), high = th * size, words = flat ? count.getMeasuredHeight() + u.dp(2) : 0;
-            float titleY = mix(safe.top + u.dp(14), bar + (tall - high - words) / 2f, c);
+            // A shorter title stands on the same line.
+            float titleY = mix(top() + title.getBaseline() * (1 - big), bar + (tall - high - words) / 2f, c);
             title.setPivotX(rtl ? tw : 0);
             title.setScaleX(size);
             title.setScaleY(size);
             put(title, from, Math.round(titleY), tw, th, rtl);
-            put(count, from, Math.round(titleY + high + (flat ? u.dp(2) : u.dp(5))), count.getMeasuredWidth(), count.getMeasuredHeight(), rtl);
+            if (flat || !beside) put(count, from, Math.round(titleY + high + u.dp(flat ? 2 : 4)), count.getMeasuredWidth(), count.getMeasuredHeight(), rtl);
+            else put(count, from + Math.round(tw * size) + u.dp(10), Math.round(titleY + title.getBaseline() * size) - count.getBaseline(), count.getMeasuredWidth(), count.getMeasuredHeight(), rtl);
             int most = u.dp(large ? 720 : 560), full = Math.min(most, to - from);
             float titled = Math.max(tw * small, flat ? count.getMeasuredWidth() : 0), room = actsX - from - titled - u.dp(large ? 28 : 14);
             // With this much room beside the title, search has no reason to cover it.
             float over = flat && room >= u.dp(320) ? 0 : shown, hide = over * c;
-            title.setAlpha(1 - hide);
-            count.setAlpha(flat ? 1 - hide : Math.max(0, 1 - c * 2.6f));
-            int actsY = Math.round(mix(safe.top + u.dp(14) + (th * big - usual.getMeasuredHeight()) / 2f, bar + (tall - usual.getMeasuredHeight()) / 2f, c));
+            title.setAlpha((1 - hide) * (rolls ? 1 : mix(.3f, 1, come)));
+            count.setAlpha(flat ? 1 - hide : beside || stack ? Math.max(0, 1 - c * 2.6f) : 0);
+            int actsY = Math.round(mix(top() + (th - usual.getMeasuredHeight()) / 2f, bar + (tall - usual.getMeasuredHeight()) / 2f, c));
             for (View v : new View[]{usual, special}) {
                 put(v, actsX, actsY, v.getMeasuredWidth(), v.getMeasuredHeight(), rtl);
                 if (v.getVisibility() == GONE) continue;
-                v.setAlpha(1 - hide);
+                v.setAlpha((1 - hide) * come);
                 v.setVisibility(hide > .98f ? INVISIBLE : VISIBLE);
             }
 
@@ -1206,13 +1347,13 @@ final class Archive extends Screen {
             float aim = room < u.dp(128) ? tall : Math.min(most, room);
             wide = was < 0 ? aim : mix(was, aim, morph);
             float w1 = mix(wide, full, over), x1 = mix(actsX - wide, from, over);
-            float w = mix(full, w1, c), x = mix(from, x1, c), y = mix(fieldTop() + u.dp(4), bar, c);
+            float w = mix(full, w1, c), x = mix(from, x1, c), y = mix(fieldTop(), bar, c);
             field.setVisibility(bare ? GONE : VISIBLE);
             strip.setVisibility(bare ? GONE : VISIBLE);
             if (bare) { invalidate(); return; }
             field.measure(MeasureSpec.makeMeasureSpec(Math.round(w), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(tall, MeasureSpec.EXACTLY));
             put(field, Math.round(x), Math.round(y), Math.round(w), tall, rtl);
-            int stripY = Math.round(y) + tall + Math.round(mix(u.dp(6), gap(), c));
+            int stripY = Math.round(y) + tall + Math.round(mix(u.dp(8), gap(), c));
             strip.layout(0, stripY, getWidth(), stripY + strip.getMeasuredHeight());
             invalidate();
         }

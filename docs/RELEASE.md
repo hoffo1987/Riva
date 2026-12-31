@@ -49,11 +49,11 @@ Quando la registrazione è attiva scrivilo nel README, nella sezione Install.
 
 In `gradle.properties` aumenta `rivaVersionCode` di uno e scrivi la nuova `rivaVersionName`. `app/build.gradle` moltiplica il codice per dieci e aggiunge il processore:
 
-| File | Versione 12 | Versione 13 |
+| File | Versione 13 | Versione 14 |
 | --- | --- | --- |
-| universal | 120 | 130 |
-| arm64-v8a | 121 | 131 |
-| x86_64 | 122 | 132 |
+| universal | 130 | 140 |
+| arm64-v8a | 131 | 141 |
+| x86_64 | 132 | 142 |
 
 Così ogni file di una versione nuova aggiorna qualsiasi file di una vecchia. Non cambiare questo schema dopo la prima uscita, e non diminuire mai il numero.
 
@@ -66,16 +66,18 @@ Aggiorna anche:
 - `AGENT` in `PublicPost.java`, il nome e la versione che Riva dichiara ai siti
 - la versione di yt-dlp e la sua impronta in `app/src/main/requirements.txt`, quando serve, e lo stesso numero in `Core.java`
 
+Il carattere di peso 600 non esiste nel pacchetto di DM Sans: `tools/make_font.py` lo ricava dai tagli 400 e 700, e in cima dice dove trovarli. Se cambi versione di DM Sans rifallo.
+
 `tests/run.ps1` segnala quasi tutte le dimenticanze.
 
 ### La compilazione
 
 1. Aspetta che il controllo CI su `main` sia verde.
-2. Crea il tag: `git tag -a v3.1.0 -m "Riva 3.1.0"`, poi `git push origin v3.1.0`. Se hai una chiave per firmare i commit usa `-s` al posto di `-a`.
+2. Crea il tag: `git tag -a v3.2.0 -m "Riva 3.2.0"`, poi `git push origin v3.2.0`. Se hai una chiave per firmare i commit usa `-s` al posto di `-a`.
 3. Clona da capo in una cartella nuova, al tag. Nell'APK entra il codice del commit, e chi vuole ricostruirlo parte da lì. Una cartella di lavoro collegata con `git worktree` non basta: Gradle non ci trova il commit.
 
    ```
-   git clone --branch v3.1.0 https://github.com/hoffo1987/Riva.git riva-3.1.0
+   git clone --branch v3.2.0 https://github.com/hoffo1987/Riva.git riva-3.2.0
    ```
 
 4. Imposta nella stessa finestra di PowerShell `RIVA_KEYSTORE`, `RIVA_STORE_PASS`, `RIVA_KEY_ALIAS` e, se serve, `RIVA_KEY_PASS`. Non salvarle in un file del progetto.

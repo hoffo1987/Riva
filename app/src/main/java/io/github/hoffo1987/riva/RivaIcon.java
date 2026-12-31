@@ -1,5 +1,6 @@
 package io.github.hoffo1987.riva;
 
+import android.content.res.Resources;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
@@ -16,23 +17,29 @@ import android.widget.TextView;
 
 /**
  * Riva's own icons, on a 24 unit grid. One hand for all: a line of the same weight, soft corners, and sea inside
- * every closed shape. The water is the second tone; it rises under the finger, breaks on release and settles.
+ * every closed shape. At rest a glyph is only its line. The water, the second tone, comes when something is chosen,
+ * pressed or at work: it rises under the finger, breaks on release and flows out again. Empty states keep it.
  * A glyph owns no animator: while a gesture lasts, each frame asks for the next one, and then nothing moves.
  */
 class RivaIcon extends Drawable {
-    private static final float WEIGHT = 1.8f, SEA = .44f, PI = (float) Math.PI;
+    private static final float SEA = .44f, SWELL = 14, PI = (float) Math.PI;
     /** One gesture, from the finger that leaves to the still picture. */
     private static final int MILLIS = 640;
 
     private String name, was;
     private final int size;
+    /** Small drawings need a heavier line to look the same. */
+    private final float weight;
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     final Path path = new Path();
     private final Path wave = new Path(), wet = new Path();
-    private int color, water, inset, opacity = 255;
-    private float active, reveal = 1;
+    private int color, old, water, inset, opacity = 255;
+    /** held: the water that was in when the gesture started. */
+    private float active, reveal = 1, held;
     private long since;
-    private boolean landing, falling, soaked;
+    private boolean landing, falling, soaked, full;
+    /** The light under the crest. Not where a sign lies on the water, nor in a small icon: there it would only be noise. */
+    private boolean foam;
     /** press: under the finger. q: time of the gesture, 1 at rest. swing: a decaying sway. bump: there and back. */
     float press, q = 1, swing, bump;
 
@@ -40,6 +47,8 @@ class RivaIcon extends Drawable {
         this.name = name;
         this.color = water = color;
         this.size = size;
+        float dp = size / Resources.getSystem().getDisplayMetrics().density;
+        weight = dp <= 15.5f ? 2.3f : dp <= 20.5f ? 2.05f : 1.8f;
         p.setStrokeCap(Paint.Cap.ROUND);
         p.setStrokeJoin(Paint.Join.ROUND);
         setBounds(0, 0, size, size);
@@ -56,6 +65,9 @@ class RivaIcon extends Drawable {
 
     /** The color of the water, when it is not that of the line. */
     RivaIcon sea(int tone) { water = tone; return this; }
+    /** The water stays at rest too, for the large icons of an empty state or of work that goes on. */
+    RivaIcon full() { full = true; invalidateSelf(); return this; }
+    boolean is(String name) { return this.name.equals(name); }
 
     void selection(float amount, int tone, int cutout) {
         if (amount == active && color == tone && inset == cutout) return;
@@ -72,7 +84,8 @@ class RivaIcon extends Drawable {
         if (value > press) falling = false;
         else if (!falling && press > .3f) {
             falling = true;
-            start(false);
+            // The click comes before the release: a change of drawing that has just begun goes on.
+            if (was == null) start(false);
         }
         press = value;
         soaked = false;
@@ -88,18 +101,20 @@ class RivaIcon extends Drawable {
 
     /** Becomes another icon. Shapes that belong together melt, the others change places. */
     void turn(String next, int tone, int sea) {
-        color = tone;
-        water = sea;
         if (!next.equals(name)) {
+            old = color;
             was = name;
             name = next;
             start(true);
         }
+        color = tone;
+        water = sea;
         soaked = false;
         invalidateSelf();
     }
 
     private void start(boolean arrives) {
+        held = tide();
         since = SystemClock.uptimeMillis();
         landing = arrives;
         soaked = false;
@@ -166,17 +181,27 @@ class RivaIcon extends Drawable {
     }
 
     void paint(Canvas c) {
-        p.setStrokeWidth(WEIGHT);
+        p.setStrokeWidth(weight);
         line();
-        if (was == null || family(was).equals(family(name))) { render(c, name); return; }
+        if (was == null) { render(c, name); return; }
+        int tone = color;
+        if (family(was).equals(family(name))) {
+            color = Ui.mix(old, tone, part(0, .5f));
+            line();
+            render(c, name);
+            color = tone;
+            return;
+        }
         // Two strangers: the old one sinks, the new one surfaces.
         float half = q / .36f, out = opacity;
         int save = c.save();
         if (half < 1) {
             c.scale(1 - .45f * half, 1 - .45f * half, 12, 12);
             opacity = Math.round(out * (1 - half));
+            color = old;
             line();
             render(c, was);
+            color = tone;
         } else {
             float in = spring((q - .36f) / .64f);
             c.scale(.55f + .45f * in, .55f + .45f * in, 12, 12);
@@ -206,7 +231,7 @@ class RivaIcon extends Drawable {
 
     // Tools
 
-    static float spring(float x) { return Motion.LIVELY.getInterpolation(x); }
+    static float spring(float x) { return Motion.QUICK.getInterpolation(x); }
     /** Smooth passage from 0 to 1 while the gesture goes from a to b. */
     float part(float a, float b) {
         float t = Math.max(0, Math.min(1, (q - a) / (b - a)));
@@ -220,8 +245,22 @@ class RivaIcon extends Drawable {
     }
     private void line() { paint(Paint.Style.STROKE, color, 1); }
     private void line(float amount) { paint(Paint.Style.STROKE, color, amount); }
-    /** A stroke that has no water to hold, in the color of the water: every glyph has its two tones. */
-    private void second(float amount) { paint(Paint.Style.STROKE, water, amount); }
+    /** A stroke that has no water to hold, in the color of the water while there is some. */
+    private void second(float amount) {
+        float in = tide();
+        paint(Paint.Style.STROKE, in == 0 ? color : in == 1 ? water : Ui.mix(color, water, in), amount);
+    }
+    /** How much of the water is in: all of it when chosen, some of it during a gesture, none at rest. It comes and goes
+     * together with the choice, never in one frame. */
+    private float tide() {
+        if (full) return 1;
+        float gesture = 0;
+        if (q < 1) {
+            gesture = landing ? (float) Math.sin(PI * q) : 1 - part(.4f, 1);
+            if (landing && q < .5f) gesture += held * (1 - gesture);
+        }
+        return Math.max(Math.min(1, active), Math.max(gesture, Math.max(0, Math.min(1, press))));
+    }
     private void solid(float amount) { paint(Paint.Style.FILL, color, amount); }
 
     private void dot(Canvas c, float x, float y, float radius) {
@@ -250,23 +289,39 @@ class RivaIcon extends Drawable {
     }
 
     /** Fills path up to y with water. At rest the shape of the water is kept, so a still icon is two plain paths. */
-    private void pour(Canvas c, float y, float amount) {
+    private void pour(Canvas c, float y, float amount) { pour(c, y, amount, tide()); }
+    private void pour(Canvas c, float y, float amount, float in) {
+        amount *= in;
+        if (amount <= 0) return;
         if (!soaked) {
-            float h = 1.45f + 1.4f * Math.abs(swing) + .4f * press;
+            float h = 1.2f + 1.4f * Math.abs(swing) + .4f * press;
             y -= 1.3f * press + 1.6f * swing;
             // Two crests cross the shape before the sea is flat again.
-            float x = -24 + 6.4f * 4 * (1 - (1 - q) * (1 - q));
+            float x = SWELL * (.04f - 2 * (1 - q) * (1 - q));
             wave.rewind();
-            wave.moveTo(x, y);
-            for (int i = 0; x < 26; i++, x += 6.4f) wave.quadTo(x + 3.2f, y + (i % 2 == 0 ? -h : h), x + 6.4f, y);
+            wave.moveTo(x, y + h);
+            for (; x < 26; x += SWELL) crest(x, y, h);
             wave.lineTo(x, 30);
-            wave.lineTo(-24, 30);
+            wave.lineTo(-30, 30);
             wave.close();
+            // Under each crest a cut of light follows it: that is what makes a level a wave.
+            if (foam) for (x -= SWELL; x > -SWELL; x -= SWELL) {
+                float low = y + 2;
+                wave.moveTo(x + .2f * SWELL, low + .9f * h);
+                wave.cubicTo(x + .42f * SWELL, low + 1.25f - h, x + .64f * SWELL, low + 1.25f - h, x + .94f * SWELL, low + h);
+                wave.cubicTo(x + .7f * SWELL, low - 1.1f * h, x + .42f * SWELL, low - 1.1f * h, x + .2f * SWELL, low + .9f * h);
+                wave.close();
+            }
             wet.op(wave, path, Path.Op.INTERSECT);
             soaked = since == 0 && press == 0;
         }
         paint(Paint.Style.FILL, water, amount);
         c.drawPath(wet, p);
+    }
+    /** One wave from trough to trough: a long back and a steeper face, the same crest that is cut in the full house. */
+    private void crest(float x, float y, float h) {
+        wave.cubicTo(x + .26f * SWELL, y + h, x + .36f * SWELL, y - h, x + .56f * SWELL, y - h);
+        wave.cubicTo(x + .72f * SWELL, y - h, x + .76f * SWELL, y + h, x + SWELL, y + h);
     }
     /** Water, then the line. */
     private void body(Canvas c, float y) {
@@ -276,19 +331,22 @@ class RivaIcon extends Drawable {
     }
     /** A body that fills up to the brim when it is chosen. */
     private void body(Canvas c, float y, float full) {
-        if (full <= 0) { body(c, y); return; }
-        if (full < 1) {
+        fill(c, y, full);
+        line();
+        c.drawPath(path, p);
+    }
+    private void fill(Canvas c, float y, float full) {
+        if (full <= 0) pour(c, y, SEA);
+        else if (full < 1) {
             int sea = water;
             soaked = false;
             water = Ui.mix(sea, color, full);
-            pour(c, y - (y + 2) * full, SEA + (1 - SEA) * full);
+            pour(c, y - (y + 2) * full, SEA + (1 - SEA) * full, Math.max(full, tide()));
             water = sea;
         } else {
             solid(1);
             c.drawPath(path, p);
         }
-        line();
-        c.drawPath(path, p);
     }
 
     /** Head of an arrow that points right at x, y. The tip is as soft as every other corner. */
@@ -307,7 +365,10 @@ class RivaIcon extends Drawable {
 
     // The set
 
-    /** Drops thrown by a full heart, where it leaves room for them: angle, distance, size. */
+    private static final float[] VOICE = {2.2f, 6.2f, 3.6f, 8, 3};
+
+    /** Drops thrown by a full heart, where it leaves room for them: angle, distance, size. They swell on the way out, or
+     * they would look like bumps on its edge. */
     private static final float[] SPLASH = {-1.57f, 11, 1.2f, -2.4f, 14, 1.5f, -.74f, 14, 1.5f, .72f, 13.4f, 1.6f, 2.42f, 13.4f, 1.6f, 1.05f, 12.4f, 1, 2.09f, 12.4f, 1};
 
     private void house(Canvas c) {
@@ -324,57 +385,59 @@ class RivaIcon extends Drawable {
         path.lineTo(8.4f, 20.9f);
         path.cubicTo(4.6f, 20.9f, 3.1f, 19.4f, 3.1f, 15.6f);
         path.close();
-        body(c, 14.6f, active);
-        // The same crest, engraved in the full house.
-        if (active <= 0) return;
-        paint(Paint.Style.STROKE, inset, active);
-        float y = 15.4f - .9f * lift, crest = 1.3f + .9f * lift + 1.2f * swing;
+        foam = false;
+        body(c, 12.4f, active);
+        // Riva is a house on the water: the crest is drawn at rest and cut out of the full house.
+        paint(Paint.Style.STROKE, active <= 0 ? color : Ui.mix(color, inset, Math.min(1, active)), 1);
+        float y = 15.9f - .9f * lift, crest = 1.75f + .9f * lift + 1.2f * swing;
         path.rewind();
-        path.moveTo(7.4f, y);
-        path.cubicTo(9.2f, y - crest, 10.4f, y - crest, 12, y);
-        path.cubicTo(13.6f, y + crest, 14.8f, y + crest, 16.6f, y);
+        path.moveTo(6.9f, y);
+        path.cubicTo(8.7f, y - crest, 10.2f, y - crest, 12, y);
+        path.cubicTo(13.8f, y + crest, 15.3f, y + crest, 17.1f, y);
         c.drawPath(path, p);
     }
 
+    /** A tall tab behind, a flap in front that is wider than its back. A sheet comes up between the two. */
     private void folder(Canvas c) {
         float open = Math.max(active * (1 - active) * 4, Math.max(.65f * press, bump));
+        float top = 10.4f + 1.7f * open, lean = .6f * open;
         path.rewind();
-        path.moveTo(3.6f, 11);
-        path.lineTo(3.6f, 7.7f);
-        path.cubicTo(3.6f, 5, 4.6f, 4, 7.2f, 4);
-        path.lineTo(8.6f, 4);
-        path.cubicTo(10.9f, 4, 11.1f, 6.4f, 13.4f, 6.4f);
-        path.lineTo(16.8f, 6.4f);
-        path.cubicTo(19.4f, 6.4f, 20.4f, 7.4f, 20.4f, 10);
-        path.lineTo(20.4f, 11);
+        path.moveTo(4.6f, top);
+        path.lineTo(4.6f, 6.8f);
+        path.cubicTo(4.6f, 4.5f, 5.5f, 3.6f, 7.8f, 3.6f);
+        path.lineTo(9.2f, 3.6f);
+        path.cubicTo(11.4f, 3.6f, 11.2f, 6.5f, 13.4f, 6.5f);
+        path.lineTo(16.2f, 6.5f);
+        path.cubicTo(18.5f, 6.5f, 19.4f, 7.4f, 19.4f, 9.7f);
+        path.lineTo(19.4f, top);
+        if (active > 0) {
+            solid(Math.min(1, active));
+            c.drawPath(path, p);
+        }
         line();
         c.drawPath(path, p);
-        if (open > .02f || active > 0) {
-            // A sheet rises out of the opening folder, then tucks back inside.
-            int save = c.save();
-            c.rotate(4 * open, 12, 12);
-            paint(Paint.Style.FILL, active > 0 ? color : water, Math.min(1, open * 1.4f + active));
-            float top = 9.4f - .9f * active - 2.6f * open;
-            c.drawRoundRect(6.6f, top, 17.4f, 12.2f, 1.6f, 1.6f, p);
-            c.restoreToCount(save);
+        if (open > .02f) {
+            paint(Paint.Style.FILL, Ui.mix(water, inset, Math.min(1, active)), Math.min(1, open * 1.4f));
+            c.drawRoundRect(7.6f, top - 3.4f * open, 16.4f, top + 1, 1.2f, 1.2f, p);
         }
-        float top = 10.1f + open * 1.7f, lean = .75f * open;
-        path.rewind();
-        path.moveTo(5.2f - lean, top);
-        path.lineTo(18.8f + lean, top);
-        path.cubicTo(20.6f + lean, top, 21.5f + lean, top + 1, 21.2f + lean, top + 2.7f);
-        path.lineTo(20.5f, 17.1f);
-        path.cubicTo(20.1f, 19.4f, 18.9f, 20.4f, 16.6f, 20.4f);
-        path.lineTo(7.4f, 20.4f);
-        path.cubicTo(5.1f, 20.4f, 3.9f, 19.4f, 3.5f, 17.1f);
-        path.lineTo(2.8f - lean, top + 2.7f);
-        path.cubicTo(2.5f - lean, top + 1, 3.4f - lean, top, 5.2f - lean, top);
-        path.close();
-        body(c, 15.4f, active);
         if (active > 0) {
-            paint(Paint.Style.STROKE, inset, active);
-            c.drawLine(9.8f, 15.4f + .6f * open, 14.2f, 15.4f + .6f * open, p);
+            // In the full folder a gap keeps the flap apart from its back.
+            paint(Paint.Style.STROKE, inset, Math.min(1, active));
+            c.drawLine(4, top - 1.3f, 20, top - 1.3f, p);
         }
+        path.rewind();
+        path.moveTo(5.1f - lean, top);
+        path.lineTo(18.9f + lean, top);
+        path.cubicTo(20.7f + lean, top, 21.5f + lean, top + 1, 21.2f + lean, top + 2.7f);
+        path.lineTo(20.7f, 17);
+        path.cubicTo(20.3f, 19.5f, 19.1f, 20.5f, 16.7f, 20.5f);
+        path.lineTo(7.3f, 20.5f);
+        path.cubicTo(4.9f, 20.5f, 3.7f, 19.5f, 3.3f, 17);
+        path.lineTo(2.8f - lean, top + 2.7f);
+        path.cubicTo(2.5f - lean, top + 1, 3.3f - lean, top, 5.1f - lean, top);
+        path.close();
+        foam = false;
+        body(c, 15.4f, active);
     }
 
     /** Sliders. The knobs change ends when the tab is chosen, and go for a walk when it is pressed. */
@@ -395,7 +458,7 @@ class RivaIcon extends Drawable {
                 c.drawCircle(x, y, 1.2f, p);
             }
             if (pass == 0 && i == count - 1) {
-                paint(Paint.Style.FILL, active > 0 ? color : water, SEA + (1 - SEA) * active);
+                paint(Paint.Style.FILL, active > 0 ? color : water, (SEA + (1 - SEA) * active) * tide());
                 c.drawPath(path, p);
                 line();
                 c.drawPath(path, p);
@@ -412,33 +475,38 @@ class RivaIcon extends Drawable {
         // The long stroke leans back like a sail before it reaches the top.
         if (b > 0) path.quadTo(9.6f + 3.6f * b, 17.6f - 7 * b, 9.6f + 9.9f * b, 17.6f - 11.3f * b);
         c.drawPath(path, p);
-        p.setStrokeWidth(WEIGHT);
+        p.setStrokeWidth(this.weight);
     }
 
     private void heart(Canvas c) {
         boolean loved = "liked".equals(name), joy = loved && landing;
         float full = joy ? part(.04f, .42f) : side("liked", part(0, .5f));
-        float beat = joy ? .74f + .26f * spring(q) : 1 - .1f * press + .09f * swing;
+        // It is always the color of love that rises or drains: ink and orange mixed make mud.
+        int tone = color, sea = water;
+        if (was != null && loved) color = water;
+        else if (was != null) water = old;
+        float beat = joy ? .9f + .1f * spring(q) : 1 - .1f * press + .09f * swing;
         int save = c.save();
         c.scale(beat, beat, 12, 12.6f);
         path.rewind();
-        path.moveTo(12, 20.7f);
-        path.cubicTo(11.2f, 20.7f, 2.8f, 15.7f, 2.8f, 9.3f);
-        path.cubicTo(2.8f, 5.9f, 5.1f, 3.9f, 7.6f, 3.9f);
-        path.cubicTo(9.6f, 3.9f, 11.1f, 4.9f, 12, 6.6f);
-        path.cubicTo(12.9f, 4.9f, 14.4f, 3.9f, 16.4f, 3.9f);
-        path.cubicTo(18.9f, 3.9f, 21.2f, 5.9f, 21.2f, 9.3f);
-        path.cubicTo(21.2f, 15.7f, 12.8f, 20.7f, 12, 20.7f);
+        path.moveTo(12, 20.6f);
+        path.cubicTo(11, 20.6f, 2.7f, 15.8f, 2.7f, 9.5f);
+        path.cubicTo(2.7f, 6.2f, 4.9f, 3.9f, 7.7f, 3.9f);
+        path.cubicTo(9.6f, 3.9f, 11.1f, 4.9f, 12, 6.4f);
+        path.cubicTo(12.9f, 4.9f, 14.4f, 3.9f, 16.3f, 3.9f);
+        path.cubicTo(19.1f, 3.9f, 21.3f, 6.2f, 21.3f, 9.5f);
+        path.cubicTo(21.3f, 15.8f, 13, 20.6f, 12, 20.6f);
         path.close();
-        body(c, 12.4f, full);
+        body(c, 12, full);
         c.restoreToCount(save);
-        float splash = part(.24f, .8f);
-        if (!joy || splash <= 0 || splash >= 1) return;
-        solid(1);
-        for (int i = 0; i < SPLASH.length; i += 3) {
-            float far = SPLASH[i + 1] * (.62f + .38f * splash);
-            c.drawCircle(12 + far * (float) Math.cos(SPLASH[i]), 12 + far * (float) Math.sin(SPLASH[i]), SPLASH[i + 2] * (1 - splash * splash), p);
+        float splash = part(.4f, .95f);
+        if (joy) solid(1);
+        for (int i = 0; joy && splash > 0 && splash < 1 && i < SPLASH.length; i += 3) {
+            float far = SPLASH[i + 1] * (.8f + .2f * splash);
+            c.drawCircle(12 + far * (float) Math.cos(SPLASH[i]), 12 + far * (float) Math.sin(SPLASH[i]), SPLASH[i + 2] * 4 * splash * (1 - splash), p);
         }
+        color = tone;
+        water = sea;
     }
 
     /** Four windows on one sea, or three lines of a list. */
@@ -450,21 +518,22 @@ class RivaIcon extends Drawable {
         path.rewind();
         for (int i = 0; i < 4; i++) {
             boolean right = i % 2 == 1;
-            float x = right ? 13.5f : 3.3f, y = i < 2 ? 3.3f : 13.5f, to = i < 2 ? 5.7f : 18.3f, l, t, r, b;
+            float x = right ? 13.9f : 3.2f, y = i < 2 ? 3.2f : 13.9f, to = i < 2 ? 5.7f : 18.3f, l, t, r, b;
             l = x + ((right ? 9.6f : 3.9f) - x) * m;
-            r = x + 7.2f + ((right ? 20.5f : 5.1f) - x - 7.2f) * m;
+            r = x + 6.9f + ((right ? 20.5f : 5.1f) - x - 6.9f) * m;
             t = y + (to - (right ? .01f : .6f) - y) * m;
-            b = y + 7.2f + (to + (right ? .01f : .6f) - y - 7.2f) * m;
+            b = y + 6.9f + (to + (right ? .01f : .6f) - y - 6.9f) * m;
             if (r - l > .1f && b - t > .1f) block(l, t, r, b, 2.3f * (1 - m) + .5f * m);
             else { path.moveTo(l, to); path.lineTo(r, to); }
         }
+        foam = false;
         if (m < 1) pour(c, 17.4f, SEA * (1 - m));
-        if (m > 0) { solid(m); c.drawPath(path, p); }
         line();
         c.drawPath(path, p);
         if (m <= .15f) return;
         float grow = (m - .15f) / .85f;
-        paint(Paint.Style.FILL, water, grow);
+        float in = tide();
+        paint(Paint.Style.FILL, in == 0 ? color : in == 1 ? water : Ui.mix(color, water, in), grow);
         c.drawCircle(4.5f, 5.7f, 1.55f, p);
         c.drawCircle(4.5f, 18.3f, 1.55f, p);
         c.drawCircle(4.5f, 12, 1.55f * grow, p);
@@ -480,23 +549,30 @@ class RivaIcon extends Drawable {
         p.setStyle(Paint.Style.FILL_AND_STROKE);
         p.setStrokeWidth(3.9f);
         path.rewind();
-        path.moveTo(7.4f, 6 + .2f * m);
-        path.lineTo(12.6f - 4.7f * m + in, 9 - 2.8f * m);
-        path.lineTo(12.6f - 4.7f * m + in, 15 + 2.8f * m);
-        path.lineTo(7.4f, 18 - .2f * m);
+        c.translate(.5f - .5f * m, 0);
+        // Both halves keep to one slope: until they part the cut cannot be seen.
+        float top = 6 + .2f * m, high = 12 - 5.8f * m, tip = 17.8f - 1.2f * m, slope = (high - top) / (tip - 7.4f);
+        float left = 12.6f - 4.7f * m + in, right = 12.5f + 3.6f * m - in;
+        path.moveTo(7.4f, top);
+        path.lineTo(left, top + slope * (left - 7.4f));
+        path.lineTo(left, 24 - top - slope * (left - 7.4f));
+        path.lineTo(7.4f, 24 - top);
         path.close();
-        path.moveTo(12.5f + 3.6f * m - in, 8.95f - 2.75f * m);
-        path.lineTo(17.8f - 1.2f * m, 12 - 5.8f * m);
-        path.lineTo(17.8f - 1.2f * m, 12 + 5.8f * m);
-        path.lineTo(12.5f + 3.6f * m - in, 15.05f + 2.75f * m);
+        path.moveTo(right, top + slope * (right - 7.4f));
+        path.lineTo(tip, high);
+        path.lineTo(tip, 24 - high);
+        path.lineTo(right, 24 - top - slope * (right - 7.4f));
         path.close();
         c.drawPath(path, p);
-        p.setStrokeWidth(WEIGHT);
+        p.setStrokeWidth(weight);
     }
 
     private void eye(Canvas c) {
         float shut = Math.max(0, Math.min(1, side("hidden", part(0, .5f)))), lid = Math.max(shut, Math.max(.45f * press, was == null ? bump : 0));
         float up = 5.2f + 9.6f * lid, low = 18.8f - 1.2f * lid;
+        foam = false;
+        // A shut eye hangs low: it goes up to the middle.
+        c.translate(0, -3 * shut);
         path.rewind();
         path.moveTo(2.5f, 12);
         path.cubicTo(6.4f, up - .9f, 17.6f, up - .9f, 21.5f, 12);
@@ -537,6 +613,7 @@ class RivaIcon extends Drawable {
         path.lineTo(16.4f, 20.8f);
         path.cubicTo(19.4f, 20.8f, 20.8f, 19.6f, 20.8f, 16.2f);
         path.lineTo(20.8f, 14.6f);
+        foam = false;
         pour(c, 17.1f - 1.9f * high, SEA + .15f * high);
         line();
         c.drawPath(path, p);
@@ -554,26 +631,27 @@ class RivaIcon extends Drawable {
 
     /** A clipboard that holds a link. The two halves are pulled apart by the finger and snap together. */
     private void paste(Canvas c) {
-        only(3.6f, 4.4f, 20.4f, 21.2f, 4.2f);
-        body(c, 16.2f);
+        only(3.2f, 4.2f, 20.8f, 21.2f, 4.4f);
+        foam = false;
+        body(c, 16.6f);
         solid(1);
-        c.drawRoundRect(7.6f, 2.2f - .5f * press, 16.4f, 6.6f - .5f * press, 2.2f, 2.2f, p);
+        c.drawRoundRect(7.8f, 1.9f - .5f * press, 16.2f, 6.1f - .5f * press, 2.1f, 2.1f, p);
         // The two halves of the link let go under the finger and snap shut.
         float apart = 1.7f * press - 1.5f * swing, size = 1 - .12f * press + .14f * bump;
-        c.scale(size, size, 12, 13.6f);
-        p.setStrokeWidth(1.6f);
+        c.scale(size, size, 12, 13.5f);
+        p.setStrokeWidth(1.7f);
         line();
         for (int i = -1; i <= 1; i += 2) {
             float x = 12 + i * apart;
             path.rewind();
-            path.moveTo(x + i * 1.9f, 10.7f);
-            path.lineTo(x + i * 2.3f, 10.7f);
-            path.cubicTo(x + i * 6.1f, 10.7f, x + i * 6.1f, 16.5f, x + i * 2.3f, 16.5f);
-            path.lineTo(x + i * 1.9f, 16.5f);
+            path.moveTo(x + i * 1.9f, 10.4f);
+            path.lineTo(x + i * 2.4f, 10.4f);
+            path.cubicTo(x + i * 6.6f, 10.4f, x + i * 6.6f, 16.6f, x + i * 2.4f, 16.6f);
+            path.lineTo(x + i * 1.9f, 16.6f);
             c.drawPath(path, p);
         }
-        c.drawLine(10.3f, 13.6f, 13.7f, 13.6f, p);
-        p.setStrokeWidth(WEIGHT);
+        c.drawLine(10, 13.5f, 14, 13.5f, p);
+        p.setStrokeWidth(weight);
     }
 
     /** The arrow sails off to the right and comes back from the left. */
@@ -586,17 +664,16 @@ class RivaIcon extends Drawable {
         opacity = Math.round(all * seen);
         c.translate(dx, -.35f * dx);
         path.rewind();
-        path.moveTo(12.6f, 6.2f);
-        path.cubicTo(12.6f, 4.3f, 14, 3.7f, 15.4f, 4.9f);
-        path.lineTo(20.7f, 9.6f);
-        path.cubicTo(21.7f, 10.5f, 21.7f, 11.6f, 20.7f, 12.5f);
-        path.lineTo(15.4f, 17.2f);
-        path.cubicTo(14, 18.4f, 12.6f, 17.8f, 12.6f, 15.9f);
-        path.cubicTo(12.6f, 14.9f, 12.2f, 14.6f, 11.4f, 14.7f);
-        path.cubicTo(8.4f, 15, 6.2f, 16.4f, 4.4f, 19);
-        path.cubicTo(3.6f, 20.2f, 2.4f, 19.8f, 2.5f, 18.4f);
-        path.cubicTo(2.8f, 12.6f, 6.2f, 8.4f, 11.4f, 7.6f);
-        path.cubicTo(12.2f, 7.5f, 12.6f, 7.2f, 12.6f, 6.2f);
+        path.moveTo(12.8f, 5.5f);
+        path.cubicTo(12.8f, 4.1f, 14.1f, 3.6f, 15.2f, 4.6f);
+        path.lineTo(20.6f, 9.5f);
+        path.cubicTo(21.5f, 10.4f, 21.5f, 11.4f, 20.6f, 12.3f);
+        path.lineTo(15.2f, 17.2f);
+        path.cubicTo(14.1f, 18.2f, 12.8f, 17.7f, 12.8f, 16.3f);
+        path.lineTo(12.8f, 14.5f);
+        path.cubicTo(9, 14.5f, 6.4f, 15.8f, 4.3f, 18.9f);
+        path.cubicTo(3.6f, 20, 2.5f, 19.7f, 2.6f, 18.4f);
+        path.cubicTo(3, 12, 6.8f, 7.9f, 12.8f, 7.3f);
         path.close();
         body(c, 12.2f);
         opacity = all;
@@ -605,32 +682,28 @@ class RivaIcon extends Drawable {
 
     private void trash(Canvas c) {
         path.rewind();
-        path.moveTo(5, 8.7f);
-        path.lineTo(18.9f, 8.7f);
-        path.lineTo(18.1f, 17.6f);
-        path.cubicTo(17.9f, 20, 16.7f, 21.1f, 14.4f, 21.1f);
-        path.lineTo(9.6f, 21.1f);
-        path.cubicTo(7.3f, 21.1f, 6.1f, 20, 5.9f, 17.6f);
-        path.lineTo(5.1f, 8.7f);
-        pour(c, 14.2f, SEA);
-        path.rewind();
-        path.moveTo(5.1f, 9.2f);
+        path.moveTo(5.1f, 9.3f);
         path.lineTo(5.9f, 17.6f);
         path.cubicTo(6.1f, 20, 7.3f, 21.1f, 9.6f, 21.1f);
         path.lineTo(14.4f, 21.1f);
         path.cubicTo(16.7f, 21.1f, 17.9f, 20, 18.1f, 17.6f);
-        path.lineTo(18.9f, 9.2f);
+        path.lineTo(18.9f, 9.3f);
+        foam = false;
+        pour(c, 14.2f, SEA);
         line();
         c.drawPath(path, p);
         c.drawLine(10, 12, 10.2f, 16.8f, p);
         c.drawLine(14, 12, 13.8f, 16.8f, p);
         c.rotate(9 * press + 24 * bump, 20, 6);
         c.translate(0, -.5f * bump);
-        c.drawLine(3.6f, 6, 20.4f, 6, p);
+        c.drawLine(3.6f, 6.2f, 20.4f, 6.2f, p);
         path.rewind();
-        path.moveTo(8.8f, 5.6f);
-        path.cubicTo(9, 3.4f, 9.9f, 2.8f, 12, 2.8f);
-        path.cubicTo(14.1f, 2.8f, 15, 3.4f, 15.2f, 5.6f);
+        path.moveTo(8.5f, 6.2f);
+        path.lineTo(8.5f, 5);
+        path.cubicTo(8.5f, 3.3f, 9.2f, 2.6f, 10.9f, 2.6f);
+        path.lineTo(13.1f, 2.6f);
+        path.cubicTo(14.8f, 2.6f, 15.5f, 3.3f, 15.5f, 5);
+        path.lineTo(15.5f, 6.2f);
         c.drawPath(path, p);
     }
 
@@ -640,10 +713,11 @@ class RivaIcon extends Drawable {
         c.translate(far * (float) Math.sin(turn), far * .8f * ((float) Math.cos(turn) - 1) + .6f * press);
         path.rewind();
         path.addCircle(10.6f, 10.6f, 7.3f, Path.Direction.CW);
-        body(c, 12.2f);
+        foam &= !more;
+        body(c, 11.4f);
         p.setStrokeWidth(2.3f);
         c.drawLine(16.6f, 16.6f, 20.4f, 20.4f, p);
-        p.setStrokeWidth(WEIGHT);
+        p.setStrokeWidth(weight);
         if (more) {
             c.drawLine(7.8f, 10.6f, 13.4f, 10.6f, p);
             c.drawLine(10.6f, 7.8f, 10.6f, 13.4f, p);
@@ -654,22 +728,24 @@ class RivaIcon extends Drawable {
         int save = c.save();
         c.rotate(-7 * press + 22 * swing, 12, 3);
         path.rewind();
-        path.moveTo(12, 3.1f);
-        path.cubicTo(8.3f, 3.1f, 6, 5.9f, 6, 9.4f);
-        path.cubicTo(6, 12.8f, 5.3f, 14, 4.3f, 15.2f);
-        path.cubicTo(3.4f, 16.4f, 4, 17.6f, 5.5f, 17.6f);
-        path.lineTo(18.5f, 17.6f);
-        path.cubicTo(20, 17.6f, 20.6f, 16.4f, 19.7f, 15.2f);
-        path.cubicTo(18.7f, 14, 18, 12.8f, 18, 9.4f);
-        path.cubicTo(18, 5.9f, 15.7f, 3.1f, 12, 3.1f);
+        path.moveTo(12, 4.4f);
+        path.cubicTo(8.5f, 4.4f, 6.2f, 6.9f, 6.2f, 10.3f);
+        path.cubicTo(6.2f, 13.2f, 5.4f, 14.2f, 4.4f, 15.4f);
+        path.cubicTo(3.4f, 16.6f, 4, 17.8f, 5.5f, 17.8f);
+        path.lineTo(18.5f, 17.8f);
+        path.cubicTo(20, 17.8f, 20.6f, 16.6f, 19.6f, 15.4f);
+        path.cubicTo(18.6f, 14.2f, 17.8f, 13.2f, 17.8f, 10.3f);
+        path.cubicTo(17.8f, 6.9f, 15.5f, 4.4f, 12, 4.4f);
         path.close();
-        body(c, 12.2f);
+        // The bell of a boat hangs from its crown.
+        c.drawLine(12, 2.5f, 12, 4.4f, p);
+        body(c, 11.8f);
         c.restoreToCount(save);
         // The clapper follows late.
         path.rewind();
         float x = 12 - 5 * swing;
-        path.moveTo(x - 2.3f, 20.4f);
-        path.cubicTo(x - 1.2f, 21.6f, x + 1.2f, 21.6f, x + 2.3f, 20.4f);
+        path.moveTo(x - 2.3f, 20.6f);
+        path.cubicTo(x - 1.2f, 21.8f, x + 1.2f, 21.8f, x + 2.3f, 20.6f);
         second(1);
         c.drawPath(path, p);
     }
@@ -691,13 +767,12 @@ class RivaIcon extends Drawable {
     private void refresh(Canvas c) {
         c.rotate(-28 * press + (q == 1 ? 0 : 360 * spring(q)), 12, 12);
         path.rewind();
-        path.addArc(3.6f, 3.6f, 20.4f, 20.4f, 22, 292);
-        c.drawPath(path, p);
-        path.rewind();
-        path.moveTo(19.9f, 3.4f);
-        path.lineTo(19.9f, 6.9f);
-        path.quadTo(19.9f, 8.3f, 18.5f, 8.3f);
-        path.lineTo(15, 8.3f);
+        // The arc runs into the corner of its own head.
+        c.translate(.3f, .2f);
+        path.addArc(3.6f, 3.6f, 20.4f, 20.4f, 24, 307);
+        path.moveTo(19.5f, 3.3f);
+        path.lineTo(19.5f, 7.9f);
+        path.lineTo(14.9f, 7.9f);
         c.drawPath(path, p);
     }
 
@@ -720,6 +795,7 @@ class RivaIcon extends Drawable {
 
     private void render(Canvas c, String name) {
         float shift = press * 1.5f;
+        foam = weight < 2;
         switch (name) {
             case "home": house(c); break;
             case "folder": folder(c); break;
@@ -751,7 +827,7 @@ class RivaIcon extends Drawable {
             case "plus":
             case "close":
                 c.rotate(45 * side("close", spring(q)) + 16 * press + (was == null && q < 1 ? 90 * spring(q) : 0), 12, 12);
-                float arm = 7.8f - .5f * side("close", spring(q));
+                float arm = 7.8f + .5f * side("close", spring(q));
                 c.drawLine(12 - arm, 12, 12 + arm, 12, p);
                 c.drawLine(12, 12 - arm, 12, 12 + arm, p);
                 break;
@@ -813,6 +889,7 @@ class RivaIcon extends Drawable {
                 break;
             case "select":
                 only(3.2f, 3.2f, 20.8f, 20.8f, 5);
+                foam = false;
                 body(c, 13.6f);
                 c.scale(.62f, .62f, 12, 12);
                 tick(c, q < 1 ? spring(q) : 1, 2.9f);
@@ -848,6 +925,7 @@ class RivaIcon extends Drawable {
                 path.cubicTo(3.8f, 5.8f, 4.4f, 5.1f, 5.6f, 4.9f);
                 path.cubicTo(7.4f, 4.6f, 9.1f, 4, 10.6f, 3.2f);
                 path.close();
+                foam = false;
                 body(c, 13.6f);
                 c.scale(.55f, .55f, 12, 11.6f);
                 tick(c, q < 1 ? spring(q) : 1, 3.2f);
@@ -855,13 +933,14 @@ class RivaIcon extends Drawable {
             case "language":
                 path.rewind();
                 path.addCircle(12, 12, 9.1f, Path.Direction.CW);
+                foam = false;
                 body(c, 13);
                 // The meridian goes once around the globe.
                 float turn = (float) Math.cos(2 * PI * part(0, .9f)), wide = 4.1f * turn * (1 - .3f * press);
                 path.rewind();
                 path.moveTo(12, 2.9f);
-                path.cubicTo(12 + wide * 1.32f, 7.4f, 12 + wide * 1.32f, 16.6f, 12, 21.1f);
-                path.cubicTo(12 - wide * 1.32f, 16.6f, 12 - wide * 1.32f, 7.4f, 12, 2.9f);
+                path.cubicTo(12 + wide * 1.32f, 5.6f, 12 + wide * 1.32f, 18.4f, 12, 21.1f);
+                path.cubicTo(12 - wide * 1.32f, 18.4f, 12 - wide * 1.32f, 5.6f, 12, 2.9f);
                 path.moveTo(3.4f, 9.2f);
                 path.cubicTo(7, 10.6f, 17, 10.6f, 20.6f, 9.2f);
                 c.drawPath(path, p);
@@ -886,39 +965,42 @@ class RivaIcon extends Drawable {
                 body(c, 11.6f);
                 break;
             case "photo":
-                // Dunes, and the sun that comes up behind them.
+                // A headland, a swell and the sun over them.
                 path.rewind();
-                path.moveTo(4.1f, 16.4f);
-                path.cubicTo(6, 12.4f, 8.7f, 11.7f, 11.2f, 14.6f);
-                path.cubicTo(12.4f, 16, 13.2f, 15.8f, 14.4f, 14);
-                path.cubicTo(16, 11.4f, 18.4f, 11.2f, 20.7f, 13.6f);
+                path.moveTo(3.5f, 15.4f);
+                path.cubicTo(6, 11.4f, 8.6f, 10.6f, 11.4f, 14);
+                path.cubicTo(13.6f, 16.8f, 16, 16.4f, 20.8f, 13.2f);
                 wet.set(path);
                 path.lineTo(20.8f, 15.9f);
                 path.cubicTo(20.8f, 19.4f, 19.4f, 20.8f, 15.9f, 20.8f);
                 path.lineTo(8.1f, 20.8f);
-                path.cubicTo(4.6f, 20.8f, 3.2f, 19.4f, 3.3f, 17);
+                path.cubicTo(4.6f, 20.8f, 3.2f, 19.4f, 3.2f, 15.9f);
                 path.close();
-                paint(Paint.Style.FILL, water, SEA);
+                paint(Paint.Style.FILL, water, SEA * tide());
                 c.drawPath(path, p);
                 line();
                 c.drawPath(wet, p);
                 only(3.2f, 3.2f, 20.8f, 20.8f, 5);
                 c.drawPath(path, p);
-                dot(c, 8.4f, 8.6f + 3.4f * press - 2.6f * swing, 1.75f);
+                dot(c, 15.2f, 8.5f + 3.4f * press - 2.2f * swing, 1.95f);
                 break;
             case "video":
-                only(2.5f, 5.4f, 14.7f, 18.6f, 4.3f);
-                body(c, 13);
+                only(2.6f, 5.3f, 15, 18.7f, 4.3f);
+                body(c, 12.6f);
                 float zoom = 1.1f * press + 1.6f * swing;
                 path.rewind();
-                path.moveTo(17.4f + zoom, 10);
-                path.lineTo(19.5f + zoom, 8.2f);
-                path.cubicTo(20.6f + zoom, 7.3f, 21.6f + zoom, 7.8f, 21.6f + zoom, 9.2f);
-                path.lineTo(21.6f + zoom, 14.8f);
-                path.cubicTo(21.6f + zoom, 16.2f, 20.6f + zoom, 16.7f, 19.5f + zoom, 15.8f);
-                path.lineTo(17.4f + zoom, 14);
+                path.moveTo(17.9f + zoom, 10.6f);
+                path.lineTo(20 + zoom, 8.8f);
+                path.cubicTo(20.8f + zoom, 8.1f, 21.4f + zoom, 8.4f, 21.4f + zoom, 9.4f);
+                path.lineTo(21.4f + zoom, 14.6f);
+                path.cubicTo(21.4f + zoom, 15.6f, 20.8f + zoom, 15.9f, 20 + zoom, 15.2f);
+                path.lineTo(17.9f + zoom, 13.4f);
                 path.close();
+                paint(Paint.Style.FILL_AND_STROKE, color, 1);
+                p.setStrokeWidth(1.4f);
                 c.drawPath(path, p);
+                p.setStrokeWidth(weight);
+                line();
                 break;
             case "arrow":
             case "back":
@@ -959,6 +1041,7 @@ class RivaIcon extends Drawable {
             case "sun":
                 path.rewind();
                 path.addCircle(12, 12, 4.6f, Path.Direction.CW);
+                foam = false;
                 body(c, 12.4f);
                 c.rotate(press * 14 + (q == 1 ? 0 : 90 * spring(q)), 12, 12);
                 second(1);
@@ -984,7 +1067,7 @@ class RivaIcon extends Drawable {
                 // A ball that rolls, and the air it leaves behind.
                 float roll = 2.4f * press - 3.4f * swing;
                 for (int i = 0; i < 2; i++) {
-                    float x = 8.2f - 3.6f * i - roll * (.4f + .5f * i), tall = 4.9f - 1.5f * i;
+                    float x = 7.8f - 3.8f * i - roll * (.4f + .5f * i), tall = 4.9f - 1.5f * i;
                     second(i == 0 ? 1 : .6f);
                     path.rewind();
                     path.moveTo(x, 12 - tall);
@@ -992,12 +1075,13 @@ class RivaIcon extends Drawable {
                     c.drawPath(path, p);
                 }
                 path.rewind();
-                path.addCircle(15.2f - roll, 12, 5.8f, Path.Direction.CW);
+                path.addCircle(15.3f - roll, 12, 5.6f, Path.Direction.CW);
+                foam = false;
                 body(c, 13);
                 break;
             case "wave":
                 for (int i = 0; i < 5; i++) {
-                    float h = i == 0 || i == 4 ? 2 : i == 2 ? 4.4f : 7.6f;
+                    float h = VOICE[i];
                     h = Math.max(.6f, Math.min(8.4f, h + (i % 2 == 0 ? shift : -shift)
                             + (q == 1 ? 0 : 5 * (float) Math.sin(2 * PI * (2 * q + .23f * i)) * (1 - q))));
                     if (i % 2 == 0) second(1); else line();
@@ -1007,6 +1091,7 @@ class RivaIcon extends Drawable {
             case "clock":
                 path.rewind();
                 path.addCircle(12, 12, 9.1f, Path.Direction.CW);
+                foam = false;
                 body(c, 13.4f);
                 float hour = q == 1 ? 0 : 360 * part(0, .9f);
                 c.rotate(hour / 12, 12, 12);
@@ -1053,6 +1138,7 @@ class RivaIcon extends Drawable {
             case "help":
                 path.rewind();
                 path.addCircle(12, 12, 9.1f, Path.Direction.CW);
+                foam = false;
                 body(c, 13.4f);
                 c.rotate(press * 8 + 20 * swing, 12, 16);
                 path.rewind();
@@ -1065,6 +1151,7 @@ class RivaIcon extends Drawable {
             case "info":
                 path.rewind();
                 path.addCircle(12, 12, 9.1f, Path.Direction.CW);
+                foam = false;
                 body(c, 13.4f);
                 dot(c, 12, 7.6f + press - 2.4f * Math.abs(swing), 1.2f);
                 c.drawLine(12, 11.3f, 12, 16.4f, p);
@@ -1078,6 +1165,7 @@ class RivaIcon extends Drawable {
                 path.lineTo(16.2f, loose > .4f ? 8.8f - loose : 10.4f);
                 c.drawPath(path, p);
                 only(4.6f, 10.4f, 19.4f, 21.1f, 3.8f);
+                foam = false;
                 body(c, 16);
                 c.drawLine(12, 14.6f, 12, 16.6f, p);
                 break;
@@ -1097,6 +1185,116 @@ class RivaIcon extends Drawable {
                 fly(c, 11.4f, 12.6f, 20.4f, 3.6f, 5.8f);
                 break;
             case "go": fly(c, 5.6f, 18.4f, 18.4f, 5.6f, 9.6f); break;
+            // One sign for one meaning in the preferences.
+            case "code":
+                float wider = 1.1f * press + 1.4f * swing;
+                path.rewind();
+                path.moveTo(7.9f - wider, 7.2f);
+                path.lineTo(3.8f - wider, 11.2f);
+                path.quadTo(3 - wider, 12, 3.8f - wider, 12.8f);
+                path.lineTo(7.9f - wider, 16.8f);
+                path.moveTo(16.1f + wider, 7.2f);
+                path.lineTo(20.2f + wider, 11.2f);
+                path.quadTo(21 + wider, 12, 20.2f + wider, 12.8f);
+                path.lineTo(16.1f + wider, 16.8f);
+                c.drawPath(path, p);
+                second(1);
+                c.drawLine(13.7f, 5.2f, 10.3f, 18.8f, p);
+                break;
+            case "haptic":
+                float shake = 1.3f * press + 1.8f * swing;
+                second(1);
+                c.drawLine(3.6f - shake * .5f, 8.8f, 3.6f - shake * .5f, 15.2f, p);
+                c.drawLine(20.4f + shake * .5f, 8.8f, 20.4f + shake * .5f, 15.2f, p);
+                c.rotate(3 * shake, 12, 12);
+                only(7.2f, 3, 16.8f, 21, 3.4f);
+                body(c, 13);
+                break;
+            case "tile":
+                only(3.2f, 3.2f, 20.8f, 20.8f, 5);
+                foam = false;
+                body(c, 13.6f);
+                float grown = 3.7f + .8f * press + bump;
+                c.drawLine(12 - grown, 12, 12 + grown, 12, p);
+                c.drawLine(12, 12 - grown, 12, 12 + grown, p);
+                break;
+            case "portion":
+                // A whole with one part taken out.
+                path.rewind();
+                path.moveTo(10.6f, 13.4f);
+                path.lineTo(10.6f, 5.4f);
+                path.arcTo(2.6f, 5.4f, 18.6f, 21.4f, -90, -270, false);
+                path.close();
+                body(c, 14.6f);
+                float out = 1.2f * press + 1.6f * bump;
+                path.rewind();
+                path.moveTo(14.2f + out, 9.8f - out);
+                path.lineTo(14.2f + out, 3 - out);
+                path.arcTo(7.4f + out, 3 - out, 21 + out, 16.6f - out, -90, 90, false);
+                path.close();
+                line();
+                c.drawPath(path, p);
+                break;
+            case "boat":
+                c.rotate(-4 * press + 9 * swing, 12, 20);
+                path.rewind();
+                path.moveTo(4.4f, 15.9f);
+                path.lineTo(19.6f, 15.9f);
+                path.cubicTo(20.9f, 15.9f, 21.3f, 16.7f, 20.8f, 17.8f);
+                path.cubicTo(19.8f, 20, 18.4f, 20.9f, 16, 20.9f);
+                path.lineTo(8, 20.9f);
+                path.cubicTo(5.6f, 20.9f, 4.2f, 20, 3.2f, 17.8f);
+                path.cubicTo(2.7f, 16.7f, 3.1f, 15.9f, 4.4f, 15.9f);
+                path.close();
+                foam = false;
+                body(c, 17.8f);
+                // The great sail and, in front of the mast, the small one: the same two as on the icon of the app.
+                path.rewind();
+                path.moveTo(11.6f, 3);
+                path.cubicTo(7.8f, 5, 5.2f, 8, 4.4f, 12.3f);
+                path.lineTo(11.6f, 12.3f);
+                path.close();
+                c.drawPath(path, p);
+                path.rewind();
+                path.moveTo(15, 6.6f);
+                path.quadTo(17.8f, 9, 18.9f, 12.2f);
+                path.lineTo(15, 12.2f);
+                path.close();
+                second(1);
+                p.setStyle(Paint.Style.FILL_AND_STROKE);
+                c.drawPath(path, p);
+                break;
+            case "keep":
+            case "restore":
+                // The box of the archive: something goes out, or comes back in.
+                float way = "keep".equals(name) ? -1 : 1, moved = way * (1.2f * press + 2 * swing);
+                path.rewind();
+                path.moveTo(4.7f, 8.9f);
+                path.lineTo(4.7f, 16.2f);
+                path.cubicTo(4.7f, 19.5f, 5.9f, 20.7f, 9.2f, 20.7f);
+                path.lineTo(14.8f, 20.7f);
+                path.cubicTo(18.1f, 20.7f, 19.3f, 19.5f, 19.3f, 16.2f);
+                path.lineTo(19.3f, 8.9f);
+                foam = false;
+                body(c, 14.8f);
+                only(2.9f, 3.4f, 21.1f, 8.6f, 1.9f);
+                c.drawPath(path, p);
+                path.rewind();
+                path.moveTo(12, 11.7f + moved);
+                path.lineTo(12, 17.3f + moved);
+                float end = 14.5f + way * 2.9f + moved;
+                path.moveTo(9.5f, end - way * 2.5f);
+                path.lineTo(12, end);
+                path.lineTo(14.5f, end - way * 2.5f);
+                c.drawPath(path, p);
+                break;
+            case "browser":
+                only(2.9f, 3.8f, 21.1f, 20.2f, 4.6f);
+                body(c, 14.4f);
+                c.drawLine(2.9f, 9, 21.1f, 9, p);
+                dot(c, 6.6f + shift * .5f, 6.5f, .75f);
+                dot(c, 9.4f + shift * .5f, 6.5f, .75f);
+                break;
             default: throw new IllegalArgumentException("Icona mancante: " + name);
         }
     }

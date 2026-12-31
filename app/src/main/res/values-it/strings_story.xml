@@ -1,22 +1,22 @@
 <resources>
     <string name="story_sign_in">Instagram mostra le storie solo a chi ha fatto l’accesso</string>
     <string name="story_sign_in_detail">Accedi una volta nel browser di Riva. Da quel momento Riva legge le storie dei profili pubblici che condividi e ti mostra anche le altre di quella persona.</string>
-    <string name="story_off">Riva non usa il tuo accesso a Instagram</string>
-    <string name="story_off_detail">Instagram mostra le storie solo a chi ha fatto l’accesso. Attivalo nelle preferenze, oppure salva la storia dal browser di Riva.</string>
-    <string name="story_ended">Il tuo accesso a Instagram è scaduto</string>
-    <string name="story_ended_detail">Accedi di nuovo nel browser di Riva, poi riprova.</string>
-    <string name="story_check">Instagram chiede una verifica</string>
-    <string name="story_check_detail">Falla nel browser di Riva o nell’app di Instagram. Poi aspetta 15 minuti e riprova.</string>
-    <string name="story_wait">Instagram chiede di aspettare</string>
-    <string name="story_wait_detail">Per 15 minuti Riva non usa il tuo accesso. Riprova dopo.</string>
-    <string name="story_private">Riva non salva da sola questa storia</string>
-    <string name="story_private_detail">Il profilo è privato, la storia è solo per alcune persone, o Instagram non dice chi può vederla. Apri la storia nel browser di Riva e salvala lì.</string>
-    <string name="story_expired">Questa storia non è più online</string>
-    <string name="story_expired_detail">Le storie durano 24 ore. Se l’autore l’ha messa in evidenza, condividila da lì.</string>
-    <string name="story_hidden">Questa storia non c’è</string>
-    <string name="story_hidden_detail">È stata tolta, è scaduta, o il suo autore non te la mostra.</string>
-    <string name="story_unread">Riva non è riuscita a leggere questa storia</string>
-    <string name="story_unread_detail">Instagram non ha dato a Riva il suo file. Apri la storia nel browser di Riva e salvala lì.</string>
+    <string name="story_off">Riva non usa il tuo accesso a\u00A0Instagram</string>
+    <string name="story_off_detail">Instagram mostra le storie solo a chi ha fatto l’accesso. Attivalo nelle Preferenze, sotto Siti e accesso, oppure salva la storia dal browser di\u00A0Riva.</string>
+    <string name="story_ended">Il tuo accesso a Instagram è\u00A0scaduto</string>
+    <string name="story_ended_detail">Accedi di nuovo nel browser di Riva, poi\u00A0riprova.</string>
+    <string name="story_check">Instagram chiede una\u00A0verifica</string>
+    <string name="story_check_detail">Falla nel browser di Riva o nell’app di Instagram. Poi aspetta 15 minuti e\u00A0riprova.</string>
+    <string name="story_wait">Instagram chiede di\u00A0aspettare</string>
+    <string name="story_wait_detail">Per 15 minuti Riva non usa il tuo accesso. Riprova\u00A0dopo.</string>
+    <string name="story_private">Riva non salva da sola questa\u00A0storia</string>
+    <string name="story_private_detail">Il profilo è privato, la storia è solo per alcune persone, o Instagram non dice chi può vederla. Apri la storia nel browser di Riva e salvala\u00A0lì.</string>
+    <string name="story_expired">Questa storia non è più\u00A0online</string>
+    <string name="story_expired_detail">Le storie durano 24 ore. Se l’autore l’ha messa in evidenza, condividila da\u00A0lì.</string>
+    <string name="story_hidden">Questa storia non si trova</string>
+    <string name="story_hidden_detail">È stata tolta, è scaduta, o il suo autore non te la\u00A0mostra.</string>
+    <string name="story_unread">Riva non è riuscita a leggere questa\u00A0storia</string>
+    <string name="story_unread_detail">Instagram non ha dato a Riva il suo file. Apri la storia nel browser di Riva e salvala\u00A0lì.</string>
     <string name="story_open">Apri il browser di Riva</string>
 
     <!-- %s: la persona, con la chiocciola -->
@@ -24,15 +24,17 @@
     <string name="story_pick_lit">In evidenza di %s</string>
     <string name="story_pick_nobody">Scegli le storie</string>
     <!-- %s: quante foto e quanti video -->
-    <string name="story_pick_linked">%s. Quella del link è già scelta, tocca le altre che vuoi.</string>
+    <string name="story_pick_linked">%s. Quella del link è già scelta, tocca le altre che\u00A0vuoi.</string>
     <string name="story_pick_gone">La storia del link non c’è più. Ancora online: %s.</string>
     <string name="story_pick_this">Dal link</string>
 
-    <string name="story_setting">Usa il mio accesso a Instagram per le storie</string>
-    <string name="story_setting_detail">Quando condividi la storia di un profilo pubblico, Riva la chiede a Instagram come la persona che ha fatto l’accesso nel suo browser. Ti mostra anche le altre storie online di quel profilo, e scegli tu quali salvare. L’accesso resta su questo telefono e va solo a Instagram. Riva non mette mai mi piace, non segue e non scrive. Salva le storie dei profili privati o per gli amici più stretti solo quando tocchi per salvarle nel browser.</string>
+    <string name="story_setting">Storie di Instagram</string>
+    <string name="story_setting_detail">Riva chiede le storie pubbliche con il tuo accesso, che resta su questo telefono e va solo a\u00A0Instagram</string>
+    <string name="story_setting_full">Quando condividi la storia di un profilo pubblico, Riva la chiede a Instagram come la persona che ha fatto l’accesso nel suo browser. Ti mostra anche le altre storie online di quel profilo, e scegli tu quali\u00A0salvare.\n\nL’accesso resta su questo telefono e va solo a Instagram. Riva non mette mai mi piace, non segue e non\u00A0scrive.\n\nSalva le storie dei profili privati o per gli amici più stretti solo quando tocchi per salvarle nel\u00A0browser.</string>
+    <string name="how_it_works">Come funziona</string>
 
-    <string name="story_note">Riva userà il tuo accesso a Instagram</string>
-    <string name="story_note_detail">Instagram mostra le storie solo a chi ha fatto l’accesso. Per ogni storia che condividi Riva la chiede a Instagram con quell’accesso, di solito una volta e al massimo tre, e la salva su questo telefono. L’accesso non va da nessun’altra parte. Un uso intenso di strumenti come questo può portare Instagram a chiedere una verifica. Puoi disattivarlo nelle preferenze.</string>
-    <string name="story_note_yes">Usalo</string>
+    <string name="story_note">Riva userà il tuo accesso a\u00A0Instagram</string>
+    <string name="story_note_detail">Instagram mostra le storie solo a chi ha fatto l’accesso. Per ogni storia che condividi Riva la chiede a Instagram con quell’accesso, di solito una volta e al massimo tre, e la salva su questo telefono. L’accesso non va da nessun’altra parte. Un uso intenso di strumenti come questo può portare Instagram a chiedere una verifica. Puoi disattivarlo nelle Preferenze, sotto Siti e\u00A0accesso.</string>
+    <string name="story_note_yes">Usa il mio accesso</string>
     <string name="story_note_no">Non usarlo</string>
 </resources>

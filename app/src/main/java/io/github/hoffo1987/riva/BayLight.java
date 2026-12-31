@@ -27,17 +27,17 @@ final class BayLight {
                     0xff5661a2, 0xff2b3a7c, 0xff131f55, 0xff1f4470, 0xfff4f0ff, 0xff8d99d4, 0xff3a467f, 0xff212a5c, 0xffb4c2ff, 0xff1a2358}
     };
     private static final float[][] AIR = {
-            // sun across and down the sky, radius, rays, stars, mist, how much the veil covers the village
-            {.690f, .60f, 1.00f, .55f, 0, 1.0f, .20f}, {.745f, .10f, .62f, .30f, 0, .16f, .02f}, {.700f, .60f, 1.12f, .85f, 0, .5f, .26f},
-            {.715f, .27f, .84f, 0, .6f, .55f, .54f}, {.730f, .13f, .78f, 0, 1, .3f, .66f}
+            // sun across and down the sky, radius, stars, mist, how much the veil covers the village;
+            // the light in the air around it: far, near, how much wider than high, how far it goes, along the horizon
+            {.690f, .60f, 1.00f, 0, 1.0f, .20f, .62f, .55f, 1.9f, 2.1f, .60f}, {.745f, .10f, .62f, 0, .16f, .02f, .55f, .55f, 1.25f, 1.7f, .25f}, {.700f, .60f, 1.12f, 0, .5f, .26f, .62f, .50f, 1.9f, 2.1f, .50f},
+            {.715f, .27f, .84f, .6f, .55f, .54f, .36f, .34f, 1.3f, 1.9f, .34f}, {.730f, .13f, .78f, 1, .3f, .66f, .34f, .30f, 1.15f, 1.7f, .16f}
     };
-
     final boolean night;
     /** 0 at dusk, 1 at night. Only the dark theme uses it. */
     final float depth;
     final int[] sky = new int[5];
     final int sun, rim, glow, haze, far, mid, deep, shoal, spark, lit, body, shade, edge, veil;
-    final float x, y, radius, rays, stars, mist, cover;
+    final float x, y, radius, stars, mist, cover, around, near, wide, reach, belt;
     /** Age of tonight's moon, 0 new, .5 full. Never so new that it cannot be seen. */
     final float moon;
     private final String name;
@@ -64,7 +64,8 @@ final class BayLight {
         edge = Ui.mix(a[17], b[17], t); veil = Ui.mix(a[18], b[18], t);
         float[] m = AIR[one], n = AIR[two];
         x = BayInk.mix(m[0], n[0], t); y = BayInk.mix(m[1], n[1], t); radius = BayInk.mix(m[2], n[2], t);
-        rays = BayInk.mix(m[3], n[3], t); stars = BayInk.mix(m[4], n[4], t); mist = BayInk.mix(m[5], n[5], t); cover = BayInk.mix(m[6], n[6], t);
+        stars = BayInk.mix(m[3], n[3], t); mist = BayInk.mix(m[4], n[4], t); cover = BayInk.mix(m[5], n[5], t);
+        around = BayInk.mix(m[6], n[6], t); near = BayInk.mix(m[7], n[7], t); wide = BayInk.mix(m[8], n[8], t); reach = BayInk.mix(m[9], n[9], t); belt = BayInk.mix(m[10], n[10], t);
         depth = dark ? BayInk.mix(one - DUSK, two - DUSK, t) : 0;
         // Days since the new moon of 6 January 2000, 18:14 UTC.
         double age = (day / 86400000d - 10962.76) / 29.530588;

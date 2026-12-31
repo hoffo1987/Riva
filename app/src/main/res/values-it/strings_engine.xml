@@ -19,17 +19,17 @@
     <string name="engine_retrying">Riprovo</string>
     <string name="engine_choose_title">Scegli cosa salvare</string>
     <plurals name="engine_items">
-        <item quantity="one">%1$d elemento nel post</item>
-        <item quantity="many">%1$d elementi nel post</item>
-        <item quantity="other">%1$d elementi nel post</item>
+        <item quantity="one">%1$d file nel post</item>
+        <item quantity="many">%1$d file nel post</item>
+        <item quantity="other">%1$d file nel post</item>
     </plurals>
     <plurals name="engine_some">
         <item quantity="one">%1$d su %2$d è disponibile</item>
         <item quantity="many">%1$d su %2$d sono disponibili</item>
         <item quantity="other">%1$d su %2$d sono disponibili</item>
     </plurals>
-    <string name="engine_silent_ask">Questo video si salva senza audio</string>
-    <string name="engine_silent_detail">Il sito non offre la sua musica. Puoi salvare le sole immagini.</string>
+    <string name="engine_silent_ask">Questo video si salva senza\u00A0audio</string>
+    <string name="engine_silent_detail">Il sito non offre la sua musica. Puoi salvare il video senza\u00A0audio.</string>
     <string name="engine_known">Già salvato</string>
     <string name="engine_known_detail">I file sono ancora nel tuo archivio. Aprili, oppure salvane un’altra copia.</string>
 
@@ -37,16 +37,16 @@
     <string name="engine_saving_photo">Salvo la foto</string>
     <string name="engine_saving_many">Salvo %1$d di %2$d</string>
     <string name="engine_comparing">Cerco la versione migliore</string>
-    <string name="engine_merging">Unisco immagini e audio</string>
+    <string name="engine_merging">Unisco video e audio</string>
     <string name="engine_checking">Controllo il file</string>
     <string name="engine_progress">%1$d%% di %2$s</string>
     <string name="engine_progress_speed">%1$d%% di %2$s, %3$s/s</string>
     <string name="engine_bytes_speed">%1$s, %2$s/s</string>
     <string name="engine_pair">%1$s, %2$s</string>
     <string name="engine_waiting">Aspetto la connessione</string>
-    <string name="engine_waiting_detail">Riprende da solo quando torna la rete.</string>
-    <string name="engine_paused">In pausa per Android</string>
-    <string name="engine_paused_detail">Riprende da solo, o appena apri Riva.</string>
+    <string name="engine_waiting_detail">Riva riprende da sola quando torna la\u00A0rete.</string>
+    <string name="engine_paused">Fermato da Android</string>
+    <string name="engine_paused_detail">Riva riprende da sola, o appena la\u00A0apri.</string>
 
     <string name="engine_video_saved">Video salvato</string>
     <string name="engine_silent_saved">Video salvato senza audio</string>
@@ -61,43 +61,43 @@
         <item quantity="many">%1$d salvati su %2$d</item>
         <item quantity="other">%1$d salvati su %2$d</item>
     </plurals>
-    <string name="engine_reduced">La versione migliore non era disponibile, quindi questa è più piccola.</string>
-    <string name="engine_marked">Era disponibile solo la copia con la filigrana del sito.</string>
+    <string name="engine_reduced">La versione migliore non era disponibile, quindi questa è più\u00A0piccola.</string>
+    <string name="engine_marked">Era disponibile solo la copia con la filigrana del\u00A0sito.</string>
     <string name="engine_canceled">Annullato</string>
     <plurals name="engine_kept">
         <item quantity="one">%1$d file era già salvato.</item>
-        <item quantity="many">%1$d file erano già salvati.</item>
-        <item quantity="other">%1$d file erano già salvati.</item>
+        <item quantity="many">%1$d file erano già\u00A0salvati.</item>
+        <item quantity="other">%1$d file erano già\u00A0salvati.</item>
     </plurals>
 
-    <string name="engine_offline">Connessione assente</string>
-    <string name="engine_offline_detail">Il sito non è raggiungibile. Controlla la rete, poi riprova.</string>
+    <string name="engine_offline">Manca la connessione</string>
+    <string name="engine_offline_detail">Il sito non è raggiungibile. Controlla la rete, poi\u00A0riprova.</string>
     <string name="engine_timeout">Il sito non ha risposto</string>
-    <string name="engine_timeout_detail">È lento, o la rete è debole. Riprova tra un momento.</string>
+    <string name="engine_timeout_detail">È lento, o la rete è debole. Riprova tra un\u00A0momento.</string>
     <string name="engine_wait">Il sito chiede di aspettare</string>
     <string name="engine_wait_detail">Da questa rete sono arrivate troppe richieste. Riprova tra qualche minuto.</string>
     <string name="engine_login">Il sito chiede un account</string>
     <string name="engine_login_detail">Riva legge solo quello che vedono tutti. Apri il post per controllarlo.</string>
     <string name="engine_private">Questo profilo è privato</string>
-    <string name="engine_private_detail">Il post lo vede solo chi lo segue. Riva salva i post pubblici.</string>
+    <string name="engine_private_detail">Il post lo vede solo chi segue il profilo. Riva salva solo i post\u00A0pubblici.</string>
     <string name="engine_gone">Il post non c’è più</string>
-    <string name="engine_gone_detail">È stato tolto, o al link manca un pezzo. Copia di nuovo il link dalla sua app.</string>
-    <string name="engine_rights">Questo post non si può salvare</string>
-    <string name="engine_rights_detail">L’autore o il sito non lo permette. Puoi comunque guardarlo nella sua app.</string>
+    <string name="engine_gone_detail">È stato tolto, o al link manca un pezzo. Copia di nuovo il link dall’app del\u00A0sito.</string>
+    <string name="engine_rights">Questo post non si può\u00A0salvare</string>
+    <string name="engine_rights_detail">L’autore o il sito non lo permette. Puoi comunque guardarlo nell’app del\u00A0sito.</string>
     <string name="engine_changed">Il post è cambiato</string>
     <string name="engine_changed_detail">Non corrisponde a quello che hai chiesto. Condividi di nuovo il link per ricominciare.</string>
-    <string name="engine_site">Riva non riesce a leggere il post</string>
-    <string name="engine_site_detail">Il sito potrebbe essere cambiato. Riprova, o controlla se c’è un aggiornamento di Riva.</string>
-    <string name="engine_empty">In questo post non c’è niente da salvare</string>
-    <string name="engine_empty_detail">Non ha foto o video, oppure è una diretta o un file che Riva non sa leggere.</string>
-    <string name="engine_unsupported">Questo link non è supportato</string>
-    <string name="engine_unsupported_detail">Condividi il link di un singolo post da uno dei siti supportati.</string>
-    <string name="engine_storage">Non c’è posto per il file</string>
-    <string name="engine_storage_detail">Il telefono non riesce a conservarlo. Libera spazio, poi riprova.</string>
+    <string name="engine_site">Riva non riesce a leggere il\u00A0post</string>
+    <string name="engine_site_detail">Il sito potrebbe essere cambiato. Riprova, o cerca un aggiornamento nelle Preferenze.</string>
+    <string name="engine_empty">In questo post non c’è niente da\u00A0salvare</string>
+    <string name="engine_empty_detail">Non ha foto o video, oppure è una diretta o un file che Riva non sa leggere. Apri il post per controllare.</string>
+    <string name="engine_unsupported">Questo link non è\u00A0supportato</string>
+    <string name="engine_unsupported_detail">Condividi il link di un singolo post. I siti che Riva legge sono nella pagina\u00A0Inizio.</string>
+    <string name="engine_storage">Non c’è spazio per il file</string>
+    <string name="engine_storage_detail">Il telefono non riesce a conservarlo. Libera spazio, poi\u00A0riprova.</string>
     <string name="engine_file">Il file non è arrivato intero</string>
-    <string name="engine_file_detail">Riva non l’ha tenuto. Riprova.</string>
+    <string name="engine_file_detail">Riva non l’ha tenuto. Riprova a\u00A0scaricarlo.</string>
     <string name="engine_file_local">Il file non si può leggere</string>
-    <string name="engine_file_local_detail">Riva non ha più accesso, o non è una foto né un video. Condividilo di nuovo dalla sua app.</string>
+    <string name="engine_file_local_detail">Riva non ha più accesso, o non è una foto né un video. Condividilo di nuovo dall’app in cui si\u00A0trova.</string>
     <string name="engine_interrupted">Il download si è interrotto</string>
-    <string name="engine_interrupted_detail">Android ha chiuso Riva a metà. Riprova per continuare da lì.</string>
+    <string name="engine_interrupted_detail">Android ha chiuso Riva prima della fine. Riprova per continuare da\u00A0lì.</string>
 </resources>

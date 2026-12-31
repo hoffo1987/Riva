@@ -40,18 +40,20 @@ final class Motion {
     }
 
     /** Controls and small parts. */
-    static final Spring QUICK = new Spring(.74, 900);
+    static final Spring QUICK = new Spring(.90, 900);
     /** Pages, panels and anything as large as the screen. */
-    static final Spring SOFT = new Spring(.86, 400);
-    /** A mark that lands. */
-    static final Spring LIVELY = new Spring(.56, 560);
+    static final Spring SOFT = new Spring(.90, 400);
+    /** A mark that changes, or a control that is let go. */
+    static final Spring LIVELY = new Spring(.82, 700);
+    /** Only for the tick of a file that has been saved: the one thing that may bounce. */
+    static final Spring SEAL = new Spring(.60, 560);
     /** Alpha and colour. */
     static final Spring EFFECT = new Spring(1, 1500);
 
     private final Ui ui;
     private long bayStarted = -1;
-    /** Where this window was last touched. */
-    private float fingerX = -1, fingerY;
+    /** Where this window was last touched, in its pixels. fingerX is -1 before the first touch. */
+    float fingerX = -1, fingerY;
     private final int[] spot = new int[2];
 
     Motion(Ui ui) { this.ui = ui; }
@@ -128,11 +130,14 @@ final class Motion {
     }
 
     /** Something small arrives and wants to be seen once. */
-    void land(View v) {
+    void land(View v) { land(v, LIVELY); }
+    /** The tick of a saved file. */
+    void seal(View v) { land(v, SEAL); }
+    private void land(View v, Spring spring) {
         if (!enabled()) return;
         v.setScaleX(.4f);
         v.setScaleY(.4f);
-        move(v, LIVELY).scaleX(1).scaleY(1).start();
+        move(v, spring).scaleX(1).scaleY(1).start();
         drawIcon(v);
     }
 
@@ -140,8 +145,7 @@ final class Motion {
         if (!enabled()) return;
         glyph.setScaleX(active ? .6f : 1.12f);
         glyph.setScaleY(active ? .6f : 1.12f);
-        glyph.setRotation(active ? -9 : 3);
-        move(glyph, active ? LIVELY : QUICK).scaleX(1).scaleY(1).rotation(0).start();
+        move(glyph, active ? LIVELY : QUICK).scaleX(1).scaleY(1).start();
         if (active) drawIcon(glyph);
     }
 
@@ -159,9 +163,10 @@ final class Motion {
     }
 
     /** Pressed, focused and hovered states follow the shape of the control. */
-    void feedback(View view, Drawable shape, Ui.Toggle toggle) {
-        int tint = ui.dark ? 0x30ffffff : 0x1f10143a;
-        Drawable ring = outline(shape);
+    void feedback(View view, Drawable shape, Ui.Toggle toggle) { feedback(view, shape, toggle, shade(shape), ui.ink); }
+    /** tint is the pressed state, edge the ring of the keyboard. For controls on a ground that is not the page's. */
+    void feedback(View view, Drawable shape, Ui.Toggle toggle, int tint, int edge) {
+        Drawable ring = outline(shape, edge);
         if (enabled()) {
             RippleDrawable press = new PressRipple(tint, mask(shape, Color.WHITE), toggle);
             StateListDrawable focus = new StateListDrawable();
@@ -179,17 +184,34 @@ final class Motion {
         view.setDefaultFocusHighlightEnabled(false);
     }
 
+    /** The finger darkens a pale control and lightens a dark one, so a pressed button keeps its own color. */
+    private int shade(Drawable like) {
+        GradientDrawable fill = like instanceof Ui.Inset ? ((Ui.Inset) like).shape : like instanceof GradientDrawable ? (GradientDrawable) like : null;
+        ColorStateList color = fill == null ? null : fill.getColor();
+        int back = color == null || Color.alpha(color.getDefaultColor()) < 255 ? ui.bg : color.getDefaultColor();
+        boolean pale = Color.luminance(back) > .3f;
+        return pale == ui.dark ? Ui.alpha(ui.onAccent, .12f) : Ui.alpha(ui.ink, ui.dark ? .16f : .10f);
+    }
+
     private Drawable mask(Drawable like, int color) {
+        if (like instanceof Ui.Inset) {
+            Ui.Inset in = (Ui.Inset) like;
+            return new Ui.Inset((GradientDrawable) mask(in.shape, color), in.across, in.down);
+        }
         if (like instanceof Forms.Fill) return new Forms.Fill(((Forms.Fill) like).kind, color);
         GradientDrawable d = new GradientDrawable();
         d.setColor(color);
         copyCorners(like, d);
         return d;
     }
-    private Drawable outline(Drawable like) {
+    private Drawable outline(Drawable like, int color) {
+        if (like instanceof Ui.Inset) {
+            Ui.Inset in = (Ui.Inset) like;
+            return new Ui.Inset((GradientDrawable) outline(in.shape, color), in.across, in.down);
+        }
         GradientDrawable d = new GradientDrawable();
         d.setColor(0);
-        d.setStroke(ui.dp(3), ui.ink);
+        d.setStroke(ui.dp(3), color);
         copyCorners(like, d);
         return d;
     }
@@ -243,9 +265,9 @@ final class Motion {
                 return changed;
             }
             if (down) glyph = RivaIcon.find(host);
-            // Limit displacement at the edges of a wide row. A small icon can compress more.
+            // Never under .98: a wide row moves by a few dp at its edges, and a small control says it with its icon.
             float span = Math.max(1, Math.max(host.getWidth(), host.getHeight()));
-            float amount = Math.min(.1f, ui.dp(toggle == null ? 7 : 4) / span);
+            float amount = Math.min(.02f, ui.dp(toggle == null ? 7 : 4) / span);
             float from = down ? pressure : Math.max(.7f, pressure);
             Spring spring = down ? EFFECT : LIVELY;
             response = ValueAnimator.ofFloat(0, 1);

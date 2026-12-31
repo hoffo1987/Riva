@@ -2,35 +2,47 @@ package io.github.hoffo1987.riva;
 
 import android.animation.ValueAnimator;
 import android.app.Activity;
+import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
 import android.os.Build;
+import android.text.Layout;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.Space;
 import android.widget.TextView;
+
+import java.util.function.IntUnaryOperator;
 import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
 
 /** Theme, type and the small set of controls every screen is made of. One instance per theme. */
 final class Ui {
     static final int M = MATCH_PARENT, W = WRAP_CONTENT;
-    static final int[] DAY = {0xff5047c6, 0xff086e67, 0xffac414c, 0xff3d60b4};
-    static final int[] NIGHT = {0xffc2baff, 0xff79ded2, 0xffffb3b8, 0xffadc7ff};
+    /** Iris, Laguna, Corallo, Baia. The places are stored on phones: a palette can change its colors, not its number. */
+    static final int[] DAY = {0xff5047c6, 0xff086e67, 0xffac414c, 0xff254683};
+    static final int[] NIGHT = {0xffc2baff, 0xff79ded2, 0xffffb3b8, 0xffb1c8f6};
+    /** The navy of the hull, for whoever never chose a color. */
+    static final int BAY = 3;
     /** Follows the wallpaper. Offered from Android 12. */
     static final int DYNAMIC = 4;
     static final int[] NAMES = {R.string.palette_iris, R.string.palette_laguna,
@@ -41,8 +53,11 @@ final class Ui {
     final Typeface regular, heavy;
     /** bg is the page, low a quiet block on it, surface a card, high a raised or pressed block. */
     final int bg, low, surface, high, ink, muted, accent, tint, onAccent, onTint, line, outline, subtle, error, errorTint;
-    /** Sail orange, only for things that move or have just arrived. */
-    final int sun, sunTint;
+    /** Sail orange, only for things that move or have just arrived. sail is a fill and never a word; sun is its reading for text. */
+    final int sail, onSail, sun, sunTint, onSunTint;
+    /** The one thin edge a floating part has. It is translucent, so it works on any ground. */
+    final int hairline;
+    final Tones tones;
     final boolean dark;
     boolean motion, haptic;
     final float density, fontScale;
@@ -55,8 +70,8 @@ final class Ui {
         SharedPreferences p = a.getSharedPreferences("riva", 0);
         Configuration cfg = a.getResources().getConfiguration();
         mode = p.getInt("mode", 0);
-        int wanted = Math.max(0, Math.min(DYNAMIC, p.getInt("palette", 0)));
-        palette = wanted == DYNAMIC && Build.VERSION.SDK_INT < 31 ? 0 : wanted;
+        int wanted = Math.max(0, Math.min(DYNAMIC, p.getInt("palette", BAY)));
+        palette = wanted == DYNAMIC && Build.VERSION.SDK_INT < 31 ? BAY : wanted;
         dark = mode == 2 || mode == 0 &&
                 (cfg.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         motion = p.getBoolean("motion", true) && ValueAnimator.areAnimatorsEnabled();
@@ -65,37 +80,130 @@ final class Ui {
         fontScale = cfg.fontScale;
         if (dm == null) {
             dm = Typeface.createFromAsset(a.getAssets(), "DMSans_400Regular.ttf");
-            dmBold = Typeface.createFromAsset(a.getAssets(), "DMSans_700Bold.ttf");
+            dmBold = Typeface.createFromAsset(a.getAssets(), "DMSans_600.ttf");
         }
         regular = dm;
         heavy = dmBold;
-        accent = color(palette);
-        // The selected color runs through every neutral, so a palette changes the room and not just the buttons.
-        bg = dark ? mix(0xff0d1020, accent, .032f) : mix(0xfff2f3fa, accent, .05f);
-        low = dark ? mix(0xff13172a, accent, .045f) : mix(0xfff9f9fd, accent, .028f);
-        surface = dark ? mix(0xff1a1f35, accent, .05f) : Color.WHITE;
-        high = dark ? mix(0xff262c47, accent, .075f) : mix(0xffe6e8f4, accent, .085f);
-        ink = mix(dark ? 0xfff8f8ff : 0xff13162a, accent, .05f);
-        muted = mix(dark ? 0xffbbc0d3 : 0xff565c72, accent, .06f);
-        line = mix(surface, ink, dark ? .14f : .12f);
-        outline = mix(surface, ink, dark ? .46f : .52f);
+        tones = neutrals(a, palette, dark);
+        bg = tones.bg;
+        low = tones.low;
+        surface = tones.surface;
+        high = tones.high;
+        ink = tones.ink;
+        muted = tones.muted;
+        outline = tones.outline;
+        tint = tones.tint;
+        onTint = tones.onTint;
+        accent = tones.accent;
+        onAccent = tones.onAccent;
+        sail = tones.sail;
+        onSail = tones.onSail;
+        sun = tones.sun;
+        sunTint = tones.sunTint;
+        onSunTint = tones.onSunTint;
+        error = tones.error;
+        errorTint = tones.errorTint;
+        hairline = tones.hairline;
+        line = mix(surface, ink, dark ? .10f : .08f);
         subtle = mix(surface, ink, dark ? .07f : .055f);
-        tint = mix(surface, accent, dark ? .19f : .13f);
-        onAccent = dark ? 0xff161a33 : Color.WHITE;
-        onTint = dark ? mix(accent, Color.WHITE, .35f) : mix(accent, 0xff0c1030, .38f);
-        error = dark ? 0xffffb2ab : 0xffae3436;
-        errorTint = mix(surface, error, dark ? .18f : .1f);
-        sun = dark ? 0xffffb27c : 0xffd4572a;
-        sunTint = mix(surface, dark ? 0xffff9a5c : 0xffff8a4c, dark ? .2f : .17f);
         fx = new Motion(this);
     }
 
-    /** Accent of a palette in the current light or dark mode. */
-    int color(int which) {
-        if (which == DYNAMIC && Build.VERSION.SDK_INT >= 31)
-            return a.getColor(dark ? android.R.color.system_accent1_200 : android.R.color.system_accent1_600);
-        return (dark ? NIGHT : DAY)[Math.min(which, DAY.length - 1)];
+    /** Every color of a palette, by day or by night. The only place where neutrals are written.
+     * TestTones reads every pair that may meet. Two may not: words in accent on high (4.34 in Corallo by day, a mark is
+     * fine) and an outline on tint (2.9 by night). There, write in ink, muted or onTint and draw the edge in accent. */
+    static final class Tones {
+        /** bg, low, surface, high, ink, muted, outline, tint, onTint, accent, onAccent. Iris, Laguna, Corallo, Baia. */
+        private static final int[][] LIGHT = {
+                {0xecedf7, 0xf6f7fc, 0xffffff, 0xdddfec, 0x181a2c, 0x56596f, 0x777989, 0xe3e7ff, 0x343375, 0x5047c6, 0xffffff},
+                {0xe9f0ef, 0xf4f8f7, 0xffffff, 0xd8e3e1, 0x04211e, 0x44615e, 0x6c817e, 0xcff1ec, 0x004e47, 0x086e67, 0xffffff},
+                {0xf4eded, 0xfbf7f7, 0xffffff, 0xe8dcdc, 0x2a1516, 0x6d5354, 0x877373, 0xffe0e0, 0x6b1d27, 0xac414c, 0xffffff},
+                {0xebeef2, 0xf5f7f9, 0xffffff, 0xdde2e9, 0x131c2c, 0x515b6d, 0x727b8a, 0xcfe3ee, 0x193a76, 0x254683, 0xffffff}};
+        private static final int[][] DARK = {
+                {0x151321, 0x1d1b2c, 0x262337, 0x36334c, 0xf3f3f9, 0xbdbccb, 0x858495, 0x3e395a, 0xdcd9fe, 0xc2baff, 0x1a1630},
+                {0x041917, 0x08221f, 0x0d2c29, 0x183e3a, 0xeef5f4, 0xafc3c0, 0x758c88, 0x134842, 0xbae9e3, 0x79ded2, 0x00221e},
+                {0x201011, 0x2b1719, 0x361f21, 0x4b2d2f, 0xf9f1f2, 0xccb8b9, 0x958081, 0x583235, 0xfed1d3, 0xffb3b8, 0x2e0f13},
+                {0x0f1522, 0x161d2d, 0x1d2639, 0x2b364e, 0xf1f3f9, 0xb7becc, 0x7e8696, 0x303e5c, 0xcddeff, 0xb1c8f6, 0x0e1a32}};
+
+        final int bg, low, surface, high, ink, muted, outline, tint, onTint, accent, onAccent;
+        final int sail, onSail, sun, sunTint, onSunTint, error, errorTint, hairline;
+
+        private Tones(boolean dark, int... c) {
+            bg = solid(c[0]);
+            low = solid(c[1]);
+            surface = solid(c[2]);
+            high = solid(c[3]);
+            ink = solid(c[4]);
+            muted = solid(c[5]);
+            outline = solid(c[6]);
+            tint = solid(c[7]);
+            onTint = solid(c[8]);
+            accent = solid(c[9]);
+            onAccent = solid(c[10]);
+            sail = dark ? 0xffffa165 : 0xfffa7945;
+            onSail = dark ? 0xff2a1408 : 0xff131c2c;
+            sun = dark ? 0xffffa165 : 0xffa83f17;
+            sunTint = dark ? 0xff533525 : 0xffffe4ce;
+            onSunTint = dark ? 0xffffd3b2 : 0xff7a2e12;
+            error = dark ? 0xffffb2ab : 0xffae2f3a;
+            errorTint = blend(surface, error, dark ? .18f : .1f);
+            hairline = ink & 0xffffff | (dark ? 26 : 20) << 24;
+        }
+        /** A palette of our own. The one of the phone needs the phone. */
+        static Tones of(int palette, boolean dark) { return new Tones(dark, (dark ? DARK : LIGHT)[palette < 0 || palette > BAY ? BAY : palette]); }
+        /** The colors of the phone. Each scale takes a step from 50 to 900 and gives the color. */
+        static Tones phone(IntUnaryOperator plain, IntUnaryOperator quiet, IntUnaryOperator accent, boolean dark) {
+            int page = plain.applyAsInt(dark ? 900 : 50), top = plain.applyAsInt(dark ? 800 : 100);
+            int tint = accent.applyAsInt(dark ? 700 : 100), card = dark ? blend(page, top, .5f) : 0xffffffff;
+            return new Tones(dark, page, blend(page, card, .5f), card, top, plain.applyAsInt(dark ? 50 : 900),
+                    reach(quiet, dark ? 200 : 700, dark, 4.5f, top, tint), reach(quiet, dark ? 400 : 500, dark, 3, top),
+                    tint, accent.applyAsInt(dark ? 100 : 900),
+                    accent.applyAsInt(dark ? 200 : 600), dark ? accent.applyAsInt(900) : 0xffffffff);
+        }
+        /** Wallpapers are not ours: a step further from the ground until it can be read there. */
+        private static int reach(IntUnaryOperator scale, int from, boolean dark, float least, int... grounds) {
+            for (int step = from; ; step = dark ? step == 100 ? 50 : step - 100 : step + 100) {
+                int color = scale.applyAsInt(step);
+                boolean read = true;
+                for (int ground : grounds) read &= contrast(color, ground) >= least;
+                if (read || step == (dark ? 50 : 900)) return color;
+            }
+        }
+
+        // Without the classes of Android, so that the tests can read the same numbers.
+
+        private static int solid(int c) { return c | 0xff000000; }
+        private static int blend(int a, int b, float t) {
+            int out = 0xff;
+            for (int s = 16; s >= 0; s -= 8) out = out << 8 | Math.round((a >> s & 255) * (1 - t) + (b >> s & 255) * t);
+            return out;
+        }
+        static double contrast(int a, int b) {
+            double one = light(a) + .05, two = light(b) + .05;
+            return Math.max(one, two) / Math.min(one, two);
+        }
+        private static double light(int c) { return .2126 * linear(c >> 16 & 255) + .7152 * linear(c >> 8 & 255) + .0722 * linear(c & 255); }
+        private static double linear(int v) {
+            double x = v / 255.0;
+            return x <= .04045 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4);
+        }
     }
+    /** For our own palettes. The phone's colors need a context: without one this is Baia. */
+    static Tones neutrals(int palette, boolean dark) { return Tones.of(palette, dark); }
+    static Tones neutrals(Context c, int palette, boolean dark) {
+        if (palette != DYNAMIC || Build.VERSION.SDK_INT < 31) return Tones.of(palette, dark);
+        return Tones.phone(s -> c.getColor(PLAIN[place(s)]), s -> c.getColor(QUIET[place(s)]), s -> c.getColor(VIVID[place(s)]), dark);
+    }
+    private static int place(int step) { return step < 100 ? 0 : step / 100; }
+    private static final int[] PLAIN = {android.R.color.system_neutral1_50, android.R.color.system_neutral1_100, android.R.color.system_neutral1_200, android.R.color.system_neutral1_300,
+            android.R.color.system_neutral1_400, android.R.color.system_neutral1_500, android.R.color.system_neutral1_600, android.R.color.system_neutral1_700, android.R.color.system_neutral1_800, android.R.color.system_neutral1_900};
+    private static final int[] QUIET = {android.R.color.system_neutral2_50, android.R.color.system_neutral2_100, android.R.color.system_neutral2_200, android.R.color.system_neutral2_300,
+            android.R.color.system_neutral2_400, android.R.color.system_neutral2_500, android.R.color.system_neutral2_600, android.R.color.system_neutral2_700, android.R.color.system_neutral2_800, android.R.color.system_neutral2_900};
+    private static final int[] VIVID = {android.R.color.system_accent1_50, android.R.color.system_accent1_100, android.R.color.system_accent1_200, android.R.color.system_accent1_300,
+            android.R.color.system_accent1_400, android.R.color.system_accent1_500, android.R.color.system_accent1_600, android.R.color.system_accent1_700, android.R.color.system_accent1_800, android.R.color.system_accent1_900};
+
+    /** Accent of a palette in the current light or dark mode. */
+    int color(int which) { return neutrals(a, which, dark).accent; }
 
     static int mix(int a, int b, float t) {
         return Color.rgb((int) (Color.red(a) * (1 - t) + Color.red(b) * t),
@@ -159,18 +267,50 @@ final class Ui {
         return d;
     }
     void clip(View v, int color, int r) { v.setBackground(shape(color, r)); v.setClipToOutline(true); }
+    /** A shape smaller than the place that can be touched. */
+    static final class Inset extends InsetDrawable {
+        final GradientDrawable shape;
+        final int across, down;
+        Inset(GradientDrawable shape, int across, int down) {
+            super(shape, across, down, across, down);
+            this.shape = shape;
+            this.across = across;
+            this.down = down;
+        }
+        /** The view keeps its own padding. */
+        @Override public boolean getPadding(Rect r) { r.setEmpty(); return false; }
+    }
+    private static GradientDrawable solid(Drawable d) {
+        return d instanceof Inset ? ((Inset) d).shape : d instanceof GradientDrawable ? (GradientDrawable) d : null;
+    }
+    /** What floats over the page: the dock, the selection strip and the snack, nothing else. In the dark a shadow says nothing, the edge does. */
+    void raise(View v) {
+        GradientDrawable back = solid(v.getBackground());
+        // As opaque as the fill: a shape with a translucent edge says it is see-through, and Android gives it no shadow.
+        if (back != null) back.setStroke(Math.max(1, dp(1)), mix(back.getColor() == null ? surface : back.getColor().getDefaultColor(), ink, dark ? .10f : .08f));
+        v.setElevation(dark ? 0 : dp(4));
+        if (Build.VERSION.SDK_INT < 28) return;
+        // The platform multiplies these by .039 and .19: together they give a soft .16 below the shape.
+        v.setOutlineAmbientShadowColor(0xff000000);
+        v.setOutlineSpotShadowColor(0xd6000000);
+    }
 
-    // Type. One family, five sizes: 34 page, 22 section or panel, 16 row, 14 body, 12.5 label.
+    // Type. One family in two weights, 400 and 600, and five sizes: 34 page, 22 section or panel, 16 row, button and field, 14 body, 12 label.
+
+    /** Sizes that are almost one of the five become that one. */
+    static float size(float sp) { return sp > 14.6f && sp < 17 ? 16 : sp > 12.9f && sp <= 14.6f ? 14 : sp > 11.5f && sp <= 12.9f ? 12 : sp; }
 
     TextView text(CharSequence s, float sp, boolean bold, int color) {
         TextView t = new Digits(this);
         t.setText(s);
-        t.setTextSize(sp);
+        t.setTextSize(size(sp));
         t.setTypeface(bold ? heavy : regular);
-        t.setLetterSpacing(sp >= 30 ? -.045f : sp >= 20 ? -.034f : bold ? -.012f : 0f);
+        t.setLetterSpacing(sp >= 30 ? -.025f : sp >= 20 ? -.015f : 0f);
         t.setTextColor(color);
         t.setIncludeFontPadding(false);
-        t.setLineSpacing(0, sp >= 20 ? 1.04f : 1.14f);
+        // From the third line on, small text needs more air: Digits gives it when it knows how many there are.
+        t.setLineSpacing(0, sp >= 30 ? 1.04f : sp >= 20 ? 1.1f : Digits.CLOSE);
+        if (sp >= 20) t.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
         t.setGravity(Gravity.CENTER_VERTICAL);
         return t;
     }
@@ -181,6 +321,18 @@ final class Ui {
         return t;
     }
     TextView title(int res, float size) { return title(a.getText(res), size); }
+    /** The name of the app, once, over the bay. */
+    TextView name(CharSequence s) { return title(s, landscape() ? 30 : 38); }
+    TextView page(CharSequence s) { return title(s, 34); }
+    TextView page(int res) { return page(a.getText(res)); }
+    TextView section(CharSequence s) { return title(s, 22); }
+    TextView section(int res) { return section(a.getText(res)); }
+    TextView row(CharSequence s) { return text(s, 16, true, ink); }
+    TextView row(int res) { return row(a.getText(res)); }
+    TextView body(CharSequence s) { return text(s, 14, false, muted); }
+    TextView body(int res) { return body(a.getText(res)); }
+    TextView label(CharSequence s) { return text(s, 12, false, muted); }
+    TextView label(int res) { return label(a.getText(res)); }
     TextView one(CharSequence s, float sp, boolean bold, int c) {
         TextView t = text(s, sp, bold, c);
         t.setSingleLine();
@@ -196,8 +348,11 @@ final class Ui {
         if (line == ink || line == muted || line == onTint) return accent;
         // The viewer is dark in both themes and has its own light ink.
         boolean pale = Color.red(line) > 0xb0 && Color.blue(line) - Color.red(line) < 0x20 && Color.red(line) - Color.blue(line) < 8;
-        return !pale || line == Color.WHITE ? line : dark || palette == DYNAMIC ? accent : NIGHT[palette];
+        if (!pale || line == Color.WHITE) return line;
+        if (night == 0) night = dark ? accent : neutrals(a, palette, true).accent;
+        return night;
     }
+    private int night;
     /** The icon a view shows becomes another one, with a passage when the person has not turned motion off. */
     void swap(ImageView v, String name, int color, int size) {
         if (fx.enabled() && v.isShown() && v.getDrawable() instanceof RivaIcon) ((RivaIcon) v.getDrawable()).turn(name, color, sea(color));
@@ -212,10 +367,13 @@ final class Ui {
         v.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         return v;
     }
-    /** An icon on one of the sea shapes. */
+    /** An icon on a shape. Under 60 dp it is always the same flat pebble: a shape that changes from row to row says
+     * something it does not mean. The shell is left for what has just been saved. */
     ImageView badge(String name, Forms.Kind form, int fill, int color, int size) {
         ImageView v = icon(name, color, Math.round(size * .5f));
-        v.setBackground(new Forms.Fill(form, fill, true));
+        boolean large = size >= 60, seal = form == Forms.Kind.SHELL && name.equals("tick");
+        v.setBackground(new Forms.Fill(seal || large && form != Forms.Kind.SHELL ? form : Forms.Kind.PEBBLE, fill));
+        if (large) ((RivaIcon) v.getDrawable()).full();
         v.setMinimumWidth(dp(size));
         v.setMinimumHeight(dp(size));
         return v;
@@ -226,7 +384,7 @@ final class Ui {
         ImageView v = new ImageView(a);
         v.setImageDrawable(mark);
         v.setScaleType(ImageView.ScaleType.CENTER);
-        v.setBackground(new Forms.Fill(mark.form, mark.ground, true));
+        v.setBackground(new Forms.Fill(Forms.Kind.PEBBLE, mark.ground));
         v.setMinimumWidth(dp(size));
         v.setMinimumHeight(dp(size));
         v.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -253,7 +411,7 @@ final class Ui {
         return action(iconName, a.getText(description), click);
     }
     ImageView action(String iconName, CharSequence description, int color, int fill, int size, Runnable click) {
-        ImageView v = icon(iconName, color, 23);
+        ImageView v = icon(iconName, color, 24);
         v.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         v.setContentDescription(description);
         v.setTooltipText(description);
@@ -267,11 +425,18 @@ final class Ui {
     TextView button(CharSequence label, boolean primary, Runnable click) {
         return button(label, primary ? onAccent : onTint, primary ? accent : tint, click);
     }
+    /** Off is a color of its own, never the same button made transparent. */
+    private static ColorStateList unless(int off, int on) {
+        return new ColorStateList(new int[][]{{-android.R.attr.state_enabled}, {}}, new int[]{off, on});
+    }
     TextView button(int label, boolean primary, Runnable click) { return button(a.getText(label), primary, click); }
     TextView button(CharSequence label, int color, int fill, Runnable click) {
-        TextView v = text(label, 15.5f, true, color);
+        TextView v = text(label, 16, true, color);
+        v.setTextColor(unless(muted, color));
         v.setAccessibilityDelegate(BUTTON);
-        v.setBackground(shape(fill, 28));
+        GradientDrawable back = shape(fill, 28);
+        if (Color.alpha(fill) > 0) back.setColor(unless(high, fill));
+        v.setBackground(back);
         pad(v, 20, 14, 20, 14);
         v.setGravity(Gravity.CENTER);
         v.setMinHeight(dp(56));
@@ -279,7 +444,7 @@ final class Ui {
         return v;
     }
     TextView plain(CharSequence label, Runnable click) {
-        TextView t = text(label, 14.5f, true, accent);
+        TextView t = text(label, 14, true, accent);
         t.setAccessibilityDelegate(BUTTON);
         t.setBackground(shape(0, 24));
         t.setMinHeight(dp(48));
@@ -289,17 +454,40 @@ final class Ui {
         return t;
     }
     TextView plain(int label, Runnable click) { return plain(a.getText(label), click); }
-    /** A filter. The chosen one fills up and squares its corners. */
-    TextView chip(CharSequence label, boolean on, Runnable click) {
-        TextView t = one(label, 14, true, on ? onAccent : ink);
-        t.setBackground(shape(on ? accent : surface, on ? 14 : 22));
-        t.setMinHeight(dp(44));
-        pad(t, 16, 4, 16, 4);
-        t.setGravity(Gravity.CENTER);
-        t.setSelected(on);
-        t.setAccessibilityDelegate(BUTTON);
-        press(t, click);
-        return t;
+    /** Cursor, handles and marked text of a field, in the color the person chose and not in the one of the theme file. */
+    void caret(EditText v) {
+        GradientDrawable line = shape(accent, 1);
+        line.setSize(dp(2), 0);
+        v.setTextCursorDrawable(line);
+        for (Drawable d : new Drawable[]{v.getTextSelectHandle(), v.getTextSelectHandleLeft(), v.getTextSelectHandleRight()}) if (d != null) d.mutate().setTint(accent);
+        v.setHighlightColor(alpha(accent, .3f));
+    }
+
+    /** The one way a choice looks chosen: tint, 600 and a tick. The tint alone is too close to the page. */
+    void chosen(View v, boolean on) { chosen(v, on, surface); }
+    /** off is the fill of the same thing when it is not chosen. The corners stay as they are. A group has its tick from the caller. */
+    void chosen(View v, boolean on, int off) {
+        GradientDrawable back = solid(v.getBackground());
+        if (back != null) back.setColor(on ? tint : off);
+        else v.setBackground(shape(on ? tint : off, 20));
+        v.setSelected(on);
+        words(v, on, v instanceof TextView);
+        if (!(v instanceof TextView)) return;
+        TextView t = (TextView) v;
+        Drawable[] d = t.getCompoundDrawablesRelative();
+        // An icon that is already there does the work of the tick.
+        if (d[0] != null && !(d[0] instanceof RivaIcon && ((RivaIcon) d[0]).is("tick"))) return;
+        t.setCompoundDrawablesRelative(on ? pict("tick", onTint, 16) : null, d[1], d[2], d[3]);
+        t.setCompoundDrawablePadding(dp(6));
+    }
+    private void words(View v, boolean on, boolean weigh) {
+        if (v instanceof TextView) {
+            TextView t = (TextView) v;
+            int now = t.getCurrentTextColor();
+            if (weigh) t.setTypeface(on ? heavy : regular);
+            if (weigh || now == ink || now == onTint) t.setTextColor(on ? onTint : ink);
+        } else if (v instanceof ViewGroup)
+            for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) words(((ViewGroup) v).getChildAt(i), on, false);
     }
 
     void press(View v, Runnable click) { press(v, null, click); }
@@ -347,31 +535,33 @@ final class Ui {
             Drawable old = row.getBackground();
             int fill = old instanceof GradientDrawable && ((GradientDrawable) old).getColor() != null
                     ? ((GradientDrawable) old).getColor().getDefaultColor() : surface;
-            Drawable next = shape(fill, i == first ? 28 : 6, i == last ? 28 : 6);
+            Drawable next = shape(fill, i == first ? 28 : 4, i == last ? 28 : 4);
             row.setBackground(next);
             row.setClipToOutline(true);
             if (row.isClickable()) fx.feedback(row, next, null);
-            ((LinearLayout.LayoutParams) row.getLayoutParams()).topMargin = i == first || first < 0 ? 0 : dp(3);
+            ((LinearLayout.LayoutParams) row.getLayoutParams()).topMargin = i == first || first < 0 ? 0 : dp(4);
         }
     }
 
-    /** trailing null draws an arrow, a Toggle turns the whole row into a switch. */
+    /** trailing null draws an arrow, a Toggle turns the whole row into a switch. The words are always three children:
+     * title, space, detail. Without a detail the last two are hidden, and a page can still fill them in. form is no longer drawn. */
     LinearLayout setting(String icon, Forms.Kind form, CharSequence label, CharSequence desc, View trailing, Runnable click) {
         LinearLayout box = row();
         box.setBackground(shape(surface, 28));
-        pad(box, 16, 14, 16, 14);
-        box.setMinimumHeight(dp(72));
+        pad(box, 16, 12, 16, 12);
+        boolean more = desc != null && desc.length() > 0;
+        box.setMinimumHeight(dp(more ? 72 : 56));
         if (icon != null && !tight()) {
-            add(box, badge(icon, form, tint, onTint, 44), 44, 44);
-            gap(box, 15);
+            add(box, icon(icon, ink, 24), 40, 40);
+            gap(box, 12);
         }
         LinearLayout words = col();
         flex(box, words);
-        add(words, text(label, 16, true, ink));
-        if (desc != null && desc.length() > 0) {
-            gap(words, 3);
-            add(words, text(desc, 13.5f, false, muted));
-        }
+        add(words, row(label));
+        gap(words, 4);
+        TextView detail = body(more ? desc : "");
+        add(words, detail);
+        if (!more) for (int i = 1; i < 3; i++) words.getChildAt(i).setVisibility(View.GONE);
         gap(box, 12);
         if (trailing != null) add(box, trailing, W, W);
         else add(box, icon("next", muted, 18), 18, 18);

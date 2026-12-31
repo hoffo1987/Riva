@@ -28,7 +28,7 @@
     <string name="viewer_hide">Nascondi i comandi</string>
     <string name="viewer_show">Mostra i comandi</string>
     <string name="viewer_author">Autore</string>
-    <string name="viewer_site">Da</string>
+    <string name="viewer_site">Origine</string>
     <string name="viewer_in_post">Nel post</string>
     <string name="viewer_saved">Salvato</string>
     <string name="viewer_length">Durata</string>
@@ -51,11 +51,11 @@
     <string name="viewer_deleted_photo">Foto eliminata</string>
     <string name="viewer_deleted_video">Video eliminato</string>
     <string name="viewer_undo">Annulla</string>
-    <string name="viewer_kept">Android non ha permesso a Riva di eliminare questo file. Eliminalo dall’app File, in Download/Riva.</string>
+    <string name="viewer_kept">Android non ha permesso a Riva di eliminare questo file. Eliminalo dal gestore file del telefono, in Download/\u2060Riva.</string>
     <string name="viewer_gone">Questo file non c’è più</string>
-    <string name="viewer_gone_more">È stato spostato o eliminato fuori da Riva.</string>
-    <string name="viewer_unreadable">Qui questo file non si vede</string>
-    <string name="viewer_unreadable_more">Forse è incompleto, o in un formato che questo telefono non legge. Un’altra app potrebbe aprirlo.</string>
-    <string name="viewer_nothing">Non c’è nessun file da condividere</string>
-    <string name="viewer_no_app">Su questo telefono nessuna app può aprirlo</string>
+    <string name="viewer_gone_more">È stato spostato o eliminato fuori da\u00A0Riva.</string>
+    <string name="viewer_unreadable">Riva non può mostrare questo\u00A0file</string>
+    <string name="viewer_unreadable_more">Forse è incompleto, o in un formato che questo telefono non legge. Prova ad aprirlo con un’altra\u00A0app.</string>
+    <string name="viewer_nothing">Non c’è nessun file da condividere.</string>
+    <string name="viewer_no_app">Su questo telefono non c’è un’app che può\u00A0aprirlo.</string>
 </resources>

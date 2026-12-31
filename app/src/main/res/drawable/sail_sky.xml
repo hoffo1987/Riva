@@ -4,25 +4,25 @@
     android:viewportWidth="108" android:viewportHeight="108">
     <path android:pathData="M0,0H108V70H0Z">
         <aapt:attr name="android:fillColor">
-            <gradient android:type="linear" android:startX="54" android:startY="16" android:endX="54" android:endY="68"
-                android:startColor="#473CC2" android:centerColor="#665AE0" android:endColor="#9A8FFA"/>
+            <gradient android:type="linear" android:startX="54" android:startY="16" android:endX="54" android:endY="65">
+                <item android:offset="0" android:color="#13244F"/>
+                <item android:offset="0.46" android:color="#2C5192"/>
+                <item android:offset="0.8" android:color="#7E9FCD"/>
+                <item android:offset="1" android:color="#D9C3CF"/>
+            </gradient>
         </aapt:attr>
     </path>
-    <!-- A low sun, as large as on a travel poster, and its road on the water. -->
-    <path android:pathData="M64,29.4A19.6,19.6 0 1 1 64,68.6A19.6,19.6 0 1 1 64,29.4Z">
+    <path android:pathData="M66.4,29.6A19,19 0 1 1 66.4,67.6A19,19 0 1 1 66.4,29.6Z">
         <aapt:attr name="android:fillColor">
-            <gradient android:type="linear" android:startX="64" android:startY="30" android:endX="64" android:endY="67"
-                android:startColor="#FFE9A8" android:endColor="#FFC071"/>
+            <gradient android:type="linear" android:startX="66" android:startY="30" android:endX="66" android:endY="66"
+                android:startColor="#FFEBAE" android:endColor="#FFBE6E"/>
         </aapt:attr>
     </path>
-    <path android:pathData="M0,65Q13.5,62.6 27,65T54,65T81,65T108,65V108H0Z">
+    <path android:fillColor="#5E7DB4" android:pathData="M0,65V54.4C15,54.6 21,57.8 27,58.6C33,59.4 38,62 43,65Z"/>
+    <path android:pathData="M0,64.4H108V108H0Z">
         <aapt:attr name="android:fillColor">
-            <gradient android:type="linear" android:startX="54" android:startY="64" android:endX="54" android:endY="92"
-                android:startColor="#3B33A2" android:endColor="#1E1B5C"/>
+            <gradient android:type="linear" android:startX="54" android:startY="64" android:endX="54" android:endY="80"
+                android:startColor="#3E68A6" android:endColor="#27487F"/>
         </aapt:attr>
     </path>
-    <path android:strokeColor="#FFC071" android:strokeAlpha=".85" android:strokeWidth="2.2" android:strokeLineCap="round"
-        android:pathData="M61,86H71"/>
-    <path android:strokeColor="#8379F0" android:strokeAlpha=".7" android:strokeWidth="2.2" android:strokeLineCap="round"
-        android:pathData="M42,86.6H49"/>
 </vector>

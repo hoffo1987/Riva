@@ -4,7 +4,7 @@
         <item quantity="many">%1$d post in coda</item>
         <item quantity="other">%1$d post in coda</item>
     </plurals>
-    <string name="motore_links_detail">Riva li salva in quest’ordine. Intanto puoi fare altro.</string>
+    <string name="motore_links_detail">Riva li salva in quest’ordine. Intanto puoi fare\u00A0altro.</string>
     <plurals name="motore_links_ask">
         <item quantity="one">Vuoi salvare %1$d post?</item>
         <item quantity="many">Vuoi salvare %1$d post?</item>
@@ -13,11 +13,11 @@
 
     <string name="motore_wifi_title">Aspetto il Wi-Fi</string>
     <plurals name="motore_wifi">
-        <item quantity="one">%1$d download aspetta il Wi-Fi</item>
-        <item quantity="many">%1$d download aspettano il Wi-Fi</item>
-        <item quantity="other">%1$d download aspettano il Wi-Fi</item>
+        <item quantity="one">%1$d download aspetta il\u00A0Wi-\u2060Fi</item>
+        <item quantity="many">%1$d download aspettano il\u00A0Wi-\u2060Fi</item>
+        <item quantity="other">%1$d download aspettano il\u00A0Wi-\u2060Fi</item>
     </plurals>
-    <string name="motore_wifi_detail">Questa rete è a consumo. Riprende da solo quando torna il Wi-Fi.</string>
+    <string name="motore_wifi_detail">Questa rete è a consumo. Riva riprende da sola quando torna il\u00A0Wi-\u2060Fi.</string>
     <string name="motore_now">Scarica ora</string>
     <plurals name="motore_unfinished">
         <item quantity="one">%1$d download da finire</item>
@@ -25,17 +25,17 @@
         <item quantity="other">%1$d download da finire</item>
     </plurals>
     <string name="motore_unfinished_detail">Android ha fermato Riva. Tocca per continuare.</string>
-    <string name="motore_rest">Il sito chiede una pausa</string>
-    <string name="motore_rest_detail">Riprova da solo tra qualche minuto.</string>
+    <string name="motore_rest">Il sito chiede di aspettare</string>
+    <string name="motore_rest_detail">Riva riprova da sola tra qualche minuto.</string>
     <string name="motore_try">Prova ora</string>
 
-    <string name="motore_within">È la versione migliore entro %1$dp, come nelle impostazioni. Ne esiste una più grande.</string>
-    <string name="motore_above">Non c’era una versione entro %1$dp, quindi questa è la più piccola tra le altre.</string>
+    <string name="motore_within">È la versione migliore entro %1$dp, come hai scelto nelle Preferenze. Ne esiste una più\u00A0grande.</string>
+    <string name="motore_above">Non c’era una versione entro %1$dp, quindi questa è la più piccola tra le\u00A0altre.</string>
 
     <string name="motore_sound">Salva solo l’audio</string>
-    <string name="motore_sound_saved">Audio salvato accanto al video</string>
+    <string name="motore_sound_saved">Audio salvato accanto al\u00A0video</string>
     <string name="motore_sound_known">Questo audio è già salvato</string>
     <string name="motore_sound_share">Condividi</string>
-    <string name="motore_sound_none">Questo video non ha un audio che si possa salvare da solo.</string>
-    <string name="motore_sound_full">Non c’è posto per l’audio. Libera spazio, poi riprova.</string>
+    <string name="motore_sound_none">Questo video non ha un audio che si possa salvare da\u00A0solo.</string>
+    <string name="motore_sound_full">Non c’è spazio per l’audio. Libera spazio, poi\u00A0riprova.</string>
 </resources>

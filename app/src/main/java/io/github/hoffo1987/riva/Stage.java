@@ -280,7 +280,7 @@ final class Stage implements Back.Step, StagePage.Host, StageVideo.Host {
         goalLeft = goalRight = 0;
         goalCut = .5f;
         // Tiles that draw their own corners do not tell which: inner ones are the most common.
-        Arrays.fill(goalRadii, u.dp(6));
+        Arrays.fill(goalRadii, u.dp(4));
         if (v instanceof ArchiveGrid.Tile) {
             System.arraycopy(((ArchiveGrid.Tile) v).radii(), 0, goalRadii, 0, 8);
             goalCut = .42f;
@@ -445,7 +445,7 @@ final class Stage implements Back.Step, StagePage.Host, StageVideo.Host {
         title.setAccessibilityHeading(true);
         u.add(box, title);
         u.gap(box, 8);
-        TextView more = u.text(gone ? R.string.viewer_gone_more : R.string.viewer_unreadable_more, 14.5f, false, tone.muted);
+        TextView more = u.text(gone ? R.string.viewer_gone_more : R.string.viewer_unreadable_more, 14, false, tone.muted);
         more.setGravity(Gravity.CENTER);
         u.add(box, more);
         if (!gone) {

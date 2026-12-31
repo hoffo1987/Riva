@@ -271,7 +271,7 @@ final class Copies {
         Snack.dismiss(a.root);
         Ui u = a.ui;
         Sheet[] sheet = new Sheet[1];
-        View mark = u.badge(title == R.string.exp_import_done ? "tick" : "info", Forms.Kind.SHELL, u.tint, u.onTint, 56);
+        View mark = u.badge(title == R.string.exp_import_done ? "tick" : "info", title == R.string.exp_import_done ? Forms.Kind.SHELL : Forms.Kind.BUOY, u.tint, u.onTint, 56);
         LinearLayout foot = u.row();
         View done = files == null ? u.button(R.string.exp_done, true, () -> sheet[0].close()) : u.plain(R.string.exp_done, () -> sheet[0].close());
         if (files == null) SharePanel.foot(u, foot, null, done);
@@ -285,22 +285,22 @@ final class Copies {
         List<Backup.Entry> posts = posts();
         LinearLayout box = u.col();
         Sheet[] sheet = new Sheet[1];
-        u.add(box, u.title(R.string.exp_away, 22));
-        u.gap(box, 7);
-        u.add(box, u.text(R.string.exp_away_why, 14.5f, false, u.muted));
+        u.add(box, u.section(R.string.exp_away));
+        u.gap(box, 8);
+        u.add(box, u.body(R.string.exp_away_why));
         u.gap(box, 16);
         LinearLayout rows = u.col();
         for (Backup.Entry e : posts.subList(0, Math.min(SHOWN, posts.size()))) {
             String line = e.caption.trim().replaceAll("\\s+", " ");
-            CharSequence who = e.author.isEmpty() ? e.origin : "@" + e.author;
+            CharSequence who = e.author.isEmpty() ? e.origin : Say.who(e.author);
             LinearLayout row = u.setting(null, null, who, line.isEmpty() ? e.origin : Request.brief(line, 90),
-                    u.icon("download", u.accent, 21), () -> {
+                    u.icon("download", u.accent, 24), () -> {
                         sheet[0].close();
                         a.save(e.page, false);
                     });
             if (!u.tight()) {
                 row.addView(u.site(e.origin, 44), 0, new LinearLayout.LayoutParams(u.dp(44), u.dp(44)));
-                ((LinearLayout.LayoutParams) row.getChildAt(1).getLayoutParams()).setMarginStart(u.dp(15));
+                ((LinearLayout.LayoutParams) row.getChildAt(1).getLayoutParams()).setMarginStart(u.dp(12));
             }
             rows.addView(row, Ui.M, Ui.W);
         }
@@ -309,7 +309,7 @@ final class Copies {
         int rest = posts.size() - SHOWN;
         if (rest > 0) {
             u.gap(box, 12);
-            u.add(box, u.text(a.getResources().getQuantityString(R.plurals.exp_away_rest, rest, rest), 14, false, u.muted));
+            u.add(box, u.body(a.getResources().getQuantityString(R.plurals.exp_away_rest, rest, rest)));
         }
         LinearLayout foot = u.row();
         SharePanel.foot(u, foot, u.plain(R.string.exp_away_forget, () -> {

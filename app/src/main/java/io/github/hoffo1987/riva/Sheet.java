@@ -50,9 +50,11 @@ final class Sheet extends FrameLayout implements Back.Step {
         this.u = u;
         this.back = back;
         scrim = new View(u.a);
-        scrim.setBackgroundColor(u.dark ? 0x99000000 : 0x73101430);
+        scrim.setBackgroundColor(u.dark ? 0x99000000 : 0x73131c2c);
         scrim.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         scrim.setOnClickListener(v -> { if (!locked) close(); });
+        // Only for the finger. A keyboard has the back key.
+        scrim.setFocusable(false);
         addView(scrim, Ui.M, Ui.M);
         panel = new Panel();
         addView(panel, u.frame(u.wide() || u.landscape() ? 560 : Ui.M, Ui.W, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
@@ -254,9 +256,12 @@ final class Sheet extends FrameLayout implements Back.Step {
 
         Panel() {
             super(u.a);
-            GradientDrawable d = u.shape(u.low, 32, 0);
+            GradientDrawable d = u.shape(u.low, 28, 0);
             setBackground(d);
             setClickable(true);
+            // Opened from the keyboard, it holds the focus unseen: a second Enter must not answer the question that has just come up.
+            setFocusable(!u.a.getWindow().getDecorView().isInTouchMode());
+            setDefaultFocusHighlightEnabled(false);
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         }
         @Override protected void onMeasure(int w, int h) {

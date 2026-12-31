@@ -1,8 +1,8 @@
 <resources>
     <string name="archive_search">Search</string>
-    <string name="archive_search_more">Search by name, site, author or caption</string>
+    <string name="archive_search_more">Search by name, site, author or\u00A0caption</string>
     <string name="archive_clear">Clear search</string>
-    <string name="archive_import">Add from the phone</string>
+    <string name="archive_import">Import from the phone</string>
     <string name="archive_order">View and order</string>
     <string name="archive_everything">All</string>
     <string name="archive_photos">Photos</string>
@@ -30,7 +30,6 @@
     <string name="archive_leave">Leave selection</string>
     <string name="archive_share">Share</string>
     <string name="archive_like">Favorite</string>
-    <string name="archive_unlike">Unfavorite</string>
     <string name="archive_delete">Delete</string>
     <plurals name="archive_deleted">
         <item quantity="one">%d file deleted</item>
@@ -38,11 +37,11 @@
     </plurals>
     <string name="archive_undo">Undo</string>
     <plurals name="archive_kept">
-        <item quantity="one">Android did not let Riva delete %d file. Remove it from the phone\'s file manager.</item>
-        <item quantity="other">Android did not let Riva delete %d files. Remove them from the phone\'s file manager.</item>
+        <item quantity="one">Android did not let Riva delete %d file. Delete it from the phone’s file manager, in Download/\u2060Riva.</item>
+        <item quantity="other">Android did not let Riva delete %d files. Delete them from the phone’s file manager, in Download/\u2060Riva.</item>
     </plurals>
-    <string name="archive_too_many">You can share up to %d files at a time.</string>
-    <string name="archive_no_app">This phone has no app that can receive these files.</string>
+    <string name="archive_too_many">You can share up to %d files at a\u00A0time.</string>
+    <string name="archive_no_app">This phone has no app that can receive these\u00A0files.</string>
     <string name="archive_mosaic">Mosaic</string>
     <string name="archive_list">List</string>
     <string name="archive_newest">Newest first</string>
@@ -56,13 +55,15 @@
     <string name="archive_time_middle">1 to 10 minutes</string>
     <string name="archive_time_short">Under a minute</string>
     <string name="archive_empty">Nothing saved yet</string>
-    <string name="archive_empty_more">Share a post with Riva or paste its link. What you save is kept here and in Download/Riva.</string>
+    <string name="archive_empty_more">Share a post with Riva or paste its link. What you save is kept here and in Download/\u2060Riva.</string>
     <string name="archive_none">No results</string>
-    <string name="archive_none_query">No file matches “%s”.</string>
-    <string name="archive_none_filter">No file passes the filters you chose.</string>
+    <string name="archive_none_query">Nothing for “%s”</string>
+    <string name="archive_none_query_more">Riva searches the name, the site, the author and the\u00A0caption.</string>
+    <string name="archive_none_filter">No file matches the filters you\u00A0chose.</string>
     <string name="archive_none_liked">No favorites yet</string>
-    <string name="archive_none_liked_more">Hold a file, then tap Favorite. You will find it here.</string>
+    <string name="archive_none_liked_more">Touch and hold a file, then tap the heart. You will find it\u00A0here.</string>
     <string name="archive_reset">Show all files</string>
+    <string name="archive_unfilter">Remove the filters</string>
     <!-- Spoken descriptions -->
     <plurals name="archive_say_group">
         <item quantity="one">carousel, %d file</item>

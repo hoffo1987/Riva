@@ -1,15 +1,12 @@
 package io.github.hoffo1987.riva;
 
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.ColorFilter;
-import android.graphics.LinearGradient;
 import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
-import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 
@@ -82,54 +79,27 @@ final class Forms {
     static final class Fill extends Drawable {
         final Kind kind;
         final int color;
-        private final boolean deep;
-        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), rim;
-        private final Path path = new Path(), edge = new Path();
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path path = new Path();
 
-        Fill(Kind kind, int color) { this(kind, color, false); }
-        /** deep: light falls on it from above, as on a pebble that is still wet. */
-        Fill(Kind kind, int color, boolean deep) {
+        Fill(Kind kind, int color) {
             this.kind = kind;
             this.color = color;
-            this.deep = deep;
-            rim = deep ? new Paint(Paint.ANTI_ALIAS_FLAG) : null;
             p.setColor(color);
         }
         @Override protected void onBoundsChange(Rect b) {
             float x = b.exactCenterX(), y = b.exactCenterY(), r = Math.min(b.width(), b.height()) / 2f;
             trace(path, kind, kind, 0, x, y, r, 0);
-            if (!deep || r <= 0) return;
-            // Tones of the same color, never gray: the shape stays flat, only its light changes.
-            boolean pale = Color.luminance(color) > .55f, night = Color.luminance(color) < .1f;
-            int light = tone(color, pale ? .5f : .86f, night ? 1.42f : 1.14f), shade = tone(color, pale ? 1.42f : 1.08f, pale ? .985f : .86f);
-            p.setShader(new LinearGradient(x - .35f * r, y - r, x + .35f * r, y + r, new int[]{light, color, shade}, new float[]{0, .5f, 1}, Shader.TileMode.CLAMP));
-            float wide = Math.max(1, r * .045f);
-            trace(edge, kind, kind, 0, x, y, r - wide / 2, 0);
-            rim.setStyle(Paint.Style.STROKE);
-            rim.setStrokeWidth(wide);
-            // A pale shape on a white card is held by a line of its own color, a deep one catches the light on top.
-            int line = pale ? tone(color, 3.2f, .93f) : 0xffffffff;
-            rim.setShader(new LinearGradient(x, y - r, x, y + r, Ui.alpha(line, pale ? .22f : .34f), Ui.alpha(line, pale ? .85f : .03f), Shader.TileMode.CLAMP));
-        }
-        private static int tone(int color, float vivid, float bright) {
-            float[] hsv = new float[3];
-            Color.colorToHSV(color, hsv);
-            hsv[1] = Math.min(1, hsv[1] * vivid);
-            hsv[2] = Math.min(1, hsv[2] * bright);
-            return Color.HSVToColor(hsv);
         }
         @Override public void draw(Canvas c) {
             c.drawPath(path, p);
-            if (deep) c.drawPath(edge, rim);
         }
         @Override public void setAlpha(int alpha) {
             p.setAlpha(alpha);
-            if (deep) rim.setAlpha(alpha);
             invalidateSelf();
         }
         @Override public void setColorFilter(ColorFilter f) {
             p.setColorFilter(f);
-            if (deep) rim.setColorFilter(f);
             invalidateSelf();
         }
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }

@@ -23,7 +23,7 @@ body:
     attributes:
       label: Version of Riva / Versione di Riva
       description: In Settings, under Help. / Nelle Preferenze, sotto Aiuto.
-      placeholder: 3.1.0
+      placeholder: 3.2.0
     validations:
       required: true
   - type: input

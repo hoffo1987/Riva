@@ -2,20 +2,19 @@
     <string name="exp_quality">Qualità dei video</string>
     <string name="exp_quality_why">Vale per i prossimi download. Se il sito ha una sola versione, Riva salva quella. Le foto arrivano sempre nella versione migliore.</string>
     <string name="exp_quality_best">Massima</string>
-    <string name="exp_quality_best_more">La versione migliore che il sito ha davvero</string>
+    <string name="exp_quality_best_more">La versione migliore che il sito\u00A0offre</string>
     <string name="exp_quality_full">Full HD</string>
     <string name="exp_quality_full_more">Fino a 1080p</string>
     <string name="exp_quality_hd">HD</string>
-    <string name="exp_quality_hd_more">Fino a 720p, per file più leggeri</string>
+    <string name="exp_quality_hd_more">Fino a 720p, per file più\u00A0piccoli</string>
     <string name="exp_wifi">Solo con il Wi-Fi</string>
-    <string name="exp_wifi_more">Con la rete mobile i download aspettano che torni il Wi-Fi</string>
-    <string name="exp_folders">Una cartella per ogni autore</string>
-    <string name="exp_folders_more">Dentro Download/Riva, col nome di chi pubblica</string>
+    <string name="exp_wifi_more">Con la rete mobile i download aspettano il\u00A0Wi-\u2060Fi</string>
+    <string name="exp_folders">Una cartella per ogni\u00A0autore</string>
+    <string name="exp_folders_more">In Download/\u2060Riva, con il nome di chi\u00A0pubblica</string>
 
     <string name="exp_sites">Spazio per sito</string>
-    <string name="exp_sites_more">Tocca un sito per vedere i suoi file, dal più grande.</string>
+    <string name="exp_sites_more">Tocca un sito per vedere i suoi file, dal più\u00A0grande.</string>
     <string name="exp_largest">File più grandi</string>
-    <string name="exp_largest_more">L’archivio, a partire dal più pesante</string>
     <string name="exp_phone">Dal telefono</string>
     <string name="exp_pair">%1$s, %2$s</string>
     <plurals name="exp_files">
@@ -24,39 +23,39 @@
     </plurals>
 
     <string name="exp_export">Salva una copia dell’archivio</string>
-    <string name="exp_export_more">Autori, didascalie, link e preferiti in un file, senza foto e video</string>
+    <string name="exp_export_more">Autori, didascalie, link e preferiti in un file, senza foto e\u00A0video</string>
     <string name="exp_import">Ripristina da una copia</string>
     <string name="exp_import_more">Aggiunge quello che manca e non cancella niente</string>
-    <string name="exp_export_none">Non c’è ancora niente da copiare</string>
+    <string name="exp_export_none">Non c’è ancora niente da\u00A0copiare</string>
     <plurals name="exp_export_done">
-        <item quantity="one">Copia salvata, con la storia di %d file</item>
-        <item quantity="other">Copia salvata, con la storia di %d file</item>
+        <item quantity="one">Copia salvata, con i dati di %d file</item>
+        <item quantity="other">Copia salvata, con i dati di %d file</item>
     </plurals>
-    <string name="exp_export_failed">La copia non è stata scritta. Scegli un altro posto e riprova.</string>
+    <string name="exp_export_failed">La copia non è stata scritta. Scegli un altro posto e\u00A0riprova.</string>
     <string name="exp_file_name">Archivio di Riva %s.json</string>
     <string name="exp_import_wait">Leggo la copia</string>
     <string name="exp_import_wrong">Questa non è una copia dell’archivio</string>
-    <string name="exp_import_wrong_more">Scegli il file che finisce con .json, quello salvato da Riva.</string>
-    <string name="exp_import_newer">Questa copia viene da una Riva più recente</string>
+    <string name="exp_import_wrong_more">Scegli il file che finisce con .json, quello salvato da\u00A0Riva.</string>
+    <string name="exp_import_newer">Questa copia viene da una versione più recente di\u00A0Riva</string>
     <string name="exp_import_newer_more">Aggiorna Riva, poi riprova.</string>
     <string name="exp_import_done">Copia ripristinata</string>
     <plurals name="exp_import_found">
-        <item quantity="one">%d file ha ritrovato autore, didascalia o link.</item>
-        <item quantity="other">%d file hanno ritrovato autore, didascalia o link.</item>
+        <item quantity="one">%d file ha ritrovato autore, didascalia o\u00A0link.</item>
+        <item quantity="other">%d file hanno ritrovato autore, didascalia o\u00A0link.</item>
     </plurals>
     <plurals name="exp_import_liked">
         <item quantity="one">%d preferito è tornato.</item>
         <item quantity="other">%d preferiti sono tornati.</item>
     </plurals>
-    <string name="exp_import_same">Non mancava niente: tutto quello che c’è nella copia era già qui.</string>
+    <string name="exp_import_same">Non mancava niente: tutto quello che c’è nella copia era già\u00A0qui.</string>
     <plurals name="exp_import_away">
-        <item quantity="one">%d file della copia non è in archivio. Riva lo riconoscerà quando lo importi o lo salvi di nuovo.</item>
-        <item quantity="other">%d file della copia non sono in archivio. Riva li riconoscerà quando li importi o li salvi di nuovo.</item>
+        <item quantity="one">%d file della copia non è in archivio. Riva lo riconoscerà quando lo importi o lo salvi di\u00A0nuovo.</item>
+        <item quantity="other">%d file della copia non sono in archivio. Riva li riconoscerà quando li importi o li salvi di\u00A0nuovo.</item>
     </plurals>
     <string name="exp_away">Non su questo telefono</string>
     <plurals name="exp_away_more">
-        <item quantity="one">%d post della tua copia da salvare di nuovo</item>
-        <item quantity="other">%d post della tua copia da salvare di nuovo</item>
+        <item quantity="one">%d post della tua copia da salvare di\u00A0nuovo</item>
+        <item quantity="other">%d post della tua copia da salvare di\u00A0nuovo</item>
     </plurals>
     <string name="exp_away_why">Erano nella copia che hai ripristinato. Toccane uno per salvarlo di nuovo, se il sito lo ha ancora. Se hai tenuto i file, importali dall’archivio.</string>
     <plurals name="exp_away_rest">
@@ -69,22 +68,21 @@
     <string name="exp_import_files">Importa i file</string>
 
     <string name="exp_version">Riva %s</string>
-    <string name="exp_version_more">Cerca una nuova versione su GitHub</string>
+    <string name="exp_version_more">Cerca una nuova versione su\u00A0GitHub</string>
     <string name="exp_version_wait">Chiedo a GitHub</string>
     <string name="exp_version_same">Hai già l’ultima versione</string>
-    <string name="exp_version_new">È uscita la versione %s. Tocca per aprire la sua pagina.</string>
+    <string name="exp_version_new">È uscita la versione %s. Tocca per aprire la sua\u00A0pagina.</string>
     <string name="exp_version_none">Non c’è ancora una versione pubblica</string>
-    <string name="exp_version_offline">Manca la connessione. Riprova quando sei in rete.</string>
-    <string name="exp_version_busy">GitHub ora non risponde. Riprova più tardi.</string>
-    <string name="exp_independent">Un’app indipendente, non affiliata ai siti che legge.</string>
+    <string name="exp_version_offline">Manca la connessione. Riprova quando sei in\u00A0rete.</string>
+    <string name="exp_version_busy">GitHub ora non risponde. Riprova più\u00A0tardi.</string>
+    <string name="exp_independent">Un’app indipendente, non affiliata ai siti che\u00A0legge.</string>
 
     <string name="exp_tile">Incolla in Riva</string>
     <string name="exp_tile_row">Riquadro rapido</string>
-    <string name="exp_tile_more">Tra le impostazioni rapide, per incollare da qualsiasi app</string>
+    <string name="exp_tile_more">Nelle impostazioni rapide, per incollare da qualsiasi\u00A0app</string>
     <string name="exp_tile_there">Il riquadro è già nelle impostazioni rapide</string>
-    <string name="exp_tile_added">Riquadro aggiunto. Scorri dall’alto dello schermo per usarlo.</string>
-    <string name="exp_paste">Incolla un link</string>
-    <string name="exp_paste_more">Riva legge quello che hai copiato quando tocchi il pulsante, non prima.</string>
+    <string name="exp_tile_added">Riquadro aggiunto. Scorri dall’alto dello schermo per\u00A0usarlo.</string>
+    <string name="exp_paste_more">Riva legge quello che hai copiato quando tocchi il pulsante, non\u00A0prima.</string>
     <string name="exp_go_paste">Incolla un link</string>
     <string name="exp_go_paste_long">Incolla un link</string>
     <string name="exp_go_archive">Archivio</string>
@@ -92,5 +90,5 @@
     <string name="exp_go_browser">Browser</string>
     <string name="exp_go_browser_long">Apri il browser di Riva</string>
 
-    <string name="exp_follow">I download continuano anche senza notifiche. Li segui in Riva, nell’Inizio.</string>
+    <string name="exp_follow">I download continuano anche senza notifiche. Li segui in Riva, nella pagina\u00A0Inizio.</string>
 </resources>

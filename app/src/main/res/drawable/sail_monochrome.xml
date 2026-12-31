@@ -2,15 +2,11 @@
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
     <!-- The launcher supplies the color in themed icon mode. The band of the sail is a gap. -->
-    <group android:rotation="5" android:pivotX="54" android:pivotY="70">
-        <group>
-            <clip-path android:pathData="M52.4,25.6C40,33 30.2,45.6 27.8,60.6Q40,65 52.4,63.2Z"/>
-            <path android:fillColor="#FFFFFF" android:pathData="M20,20H60V45.2Q38,51.6 20,46.4Z"/>
-            <path android:fillColor="#FFFFFF" android:pathData="M20,51.8Q38,57 60,50.6V70H20Z"/>
-        </group>
-        <path android:fillColor="#FFFFFF" android:pathData="M56.4,33.4C66.4,39.4 75.2,49.4 78.6,60Q67.8,64 56.4,62.8Q60.4,47.8 56.4,33.4Z"/>
-        <path android:fillColor="#FFFFFF" android:pathData="M26.4,67Q54,71.2 81.4,66.6C78.8,74.2 73.2,77 66.2,77H42.4C34.4,77 29,74.4 26.4,67Z"/>
+    <group android:rotation="-4" android:pivotX="54" android:pivotY="72">
+        <path android:fillColor="#FFFFFF" android:pathData="M52.8,24C44.94,29.34 36.75,37.86 31.5,48.03Q41.6,49.47 52.8,47.67L52.8,24ZM29.79,51.62C28.73,54.07 27.86,56.61 27.2,59.2Q40,64.8 52.8,62.8L52.8,51.71Q40.65,53.71 29.79,51.62Z"/>
+        <path android:fillColor="#FFFFFF" android:pathData="M56.6,31.4C65.8,38.2 74.6,48.6 79.8,60.4Q69,64.4 58.2,63Q62.4,47.6 56.6,31.4Z"/>
     </group>
-    <path android:strokeColor="#FFFFFF" android:strokeWidth="2.4" android:strokeLineCap="round" android:strokeLineJoin="round"
-        android:pathData="M33,82.6C37.4,80.4 40.8,80.8 45,82.8C49.4,84.8 53.4,84.8 57.8,82.8C61.8,81 65.4,81 69.4,82.8"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M26.2,67.4Q54,72.4 83.4,62.4C81.6,70.2 77.2,76.6 68.4,76.8C58.8,77 50.6,75.6 41,75.8C33,75.8 27.8,72.6 26.2,67.4Z"/>
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="2.4" android:strokeLineCap="round"
+        android:pathData="M36,81.6C43,79.2 48.4,83.4 55.4,82.8C62,82.2 66,79.6 72.6,80.6"/>
 </vector>

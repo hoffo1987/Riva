@@ -1,5 +1,5 @@
 <resources>
     <!-- Shortcuts are drawn by the launcher, which knows nothing of the palette chosen in Riva. -->
-    <color name="exp_shortcut">#E9E7F8</color>
-    <color name="exp_shortcut_mark">#5047C6</color>
+    <color name="exp_shortcut">#DDE8F1</color>
+    <color name="exp_shortcut_mark">#254683</color>
 </resources>

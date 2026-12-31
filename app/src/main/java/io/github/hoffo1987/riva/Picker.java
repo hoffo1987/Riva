@@ -22,7 +22,6 @@ import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.text.TextUtils;
 import android.text.format.DateUtils;
-import android.text.format.Formatter;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.RelativeSizeSpan;
 import android.util.LruCache;
@@ -54,7 +53,7 @@ final class Picker implements Engine.Watcher {
     private static final Map<Long, BitSet> KEPT = new HashMap<>();
     /** The list each of them was made on. Its places say nothing about another one. */
     private static final Map<Long, String> LISTS = new HashMap<>();
-    private static final int WHITE = 0xffffffff, VEIL = 0xb3101022;
+    private static final int WHITE = 0xffffffff, VEIL = 0xb3060a14;
 
     private final Ui u;
     private final Engine engine;
@@ -202,7 +201,7 @@ final class Picker implements Engine.Watcher {
         u.pad(box, 0, 40, 0, 34);
         u.add(box, new Loader(u, 60), 60, 60);
         u.gap(box, 18);
-        TextView t = u.text(R.string.pick_reading, 14.5f, false, u.muted);
+        TextView t = u.body(R.string.pick_reading);
         t.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         u.add(box, t, Ui.W, Ui.W);
         into.addView(box, Ui.M, Ui.W);
@@ -216,7 +215,7 @@ final class Picker implements Engine.Watcher {
         tile.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         tiles.add(tile);
         CharSequence title = u.a.getText(s.silent ? R.string.pick_silent_title : s.video ? R.string.pick_one_video : R.string.pick_one_photo);
-        CharSequence text = album.gone ? about(true) : s.silent ? u.a.getText(R.string.pick_silent_body) : album.author.isEmpty() ? album.origin : "@" + album.author;
+        CharSequence text = album.gone ? about(true) : s.silent ? u.a.getText(R.string.pick_silent_body) : album.author.isEmpty() ? album.origin : Say.who(album.author);
         body.addView(SharePanel.words(u, title, text, tile, 96, 120), Ui.M, Ui.W);
         picks.set(0);
         SharePanel.foot(u, foot, u.plain(R.string.cancel, this::drop),
@@ -229,7 +228,7 @@ final class Picker implements Engine.Watcher {
         // With little room the switch goes below, and the title keeps the whole line.
         boolean tight = u.tight();
         LinearLayout head = tight ? u.col() : u.row();
-        TextView title = u.title(title(), 22), about = u.text(about(tight), 14.5f, false, u.muted);
+        TextView title = u.title(title(), 22), about = u.body(about(tight));
         if (tight) { u.add(head, title); u.add(head, about); } else u.flex(head, title);
         every = u.plain("", () -> {
             boolean on = picks.cardinality() < album.usable();
@@ -249,9 +248,9 @@ final class Picker implements Engine.Watcher {
         if (!tight) u.add(box, about);
         if (!album.safe && !album.gone && !"Import".equals(album.origin) && ("Instagram".equals(album.origin) || "TikTok".equals(album.origin))) {
             u.gap(box, 4);
-            u.add(box, u.text(R.string.pick_page, 13.5f, false, u.muted));
+            u.add(box, u.body(R.string.pick_page));
         }
-        u.gap(box, tight ? 4 : 14);
+        u.gap(box, tight ? 4 : 16);
         Grid grid = new Grid();
         for (int i = 0; i < album.slides.size(); i++) {
             Tile t = new Tile(i, album.slides.get(i));
@@ -286,7 +285,7 @@ final class Picker implements Engine.Watcher {
         int lost = album.slides.size() - album.usable();
         if (album.gone) return u.a.getString(R.string.story_pick_gone, kinds);
         if (album.linked > 0 && album.slides.size() > 1) return u.a.getString(R.string.story_pick_linked, kinds);
-        String text = (album.author.isEmpty() ? kinds : u.a.getString(R.string.share_with, "@" + album.author, kinds)) + ".";
+        String text = (album.author.isEmpty() ? kinds : u.a.getString(R.string.share_with, Say.who(album.author), kinds)) + ".";
         int saved = album.saved.size();
         if (saved > 0) text += " " + r.getQuantityString(R.plurals.engine_kept, saved, saved);
         if (lost == 0 && (brief || saved > 0)) return text;
@@ -303,7 +302,7 @@ final class Picker implements Engine.Watcher {
         }
         String label = n == 0 ? u.a.getString(R.string.pick_empty) : u.a.getString(R.string.pick_save, n, all);
         SpannableStringBuilder s = new SpannableStringBuilder(label);
-        String size = sum > 0 ? Formatter.formatShortFileSize(u.a, sum) : "";
+        String size = sum > 0 ? Say.size(u.a, sum) : "";
         if (!size.isEmpty()) {
             s.append("   ").append(size);
             s.setSpan(new RelativeSizeSpan(.87f), label.length(), s.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -311,8 +310,6 @@ final class Picker implements Engine.Watcher {
         }
         save.setText(s);
         save.setContentDescription(size.isEmpty() ? label : label + ", " + size);
-        save.setTextColor(n == 0 ? u.muted : u.onAccent);
-        save.setBackground(u.shape(n == 0 ? u.high : u.accent, 28));
         save.setEnabled(n > 0);
         if (animate) u.fx.count(save);
     }
@@ -372,7 +369,7 @@ final class Picker implements Engine.Watcher {
 
     @SuppressLint("ViewConstructor")
     private final class Grid extends ViewGroup {
-        private final int gap = u.dp(3), slop = ViewConfiguration.get(u.a).getScaledTouchSlop();
+        private final int gap = u.dp(4), slop = ViewConfiguration.get(u.a).getScaledTouchSlop();
         private int[] rows = {};
         private float downX, downY, rawX, rawY;
         private boolean painting, value;
@@ -427,7 +424,7 @@ final class Picker implements Engine.Watcher {
                     int w = v.getMeasuredWidth(), left = rtl ? r - l - x - w : x;
                     v.layout(left, y, left + w, y + v.getMeasuredHeight());
                     boolean top = row == 0, bottom = row == rows.length - 1, first = c == 0, last = c == rows[row] - 1;
-                    v.corners(top && first ? 28 : 6, top && last ? 28 : 6, bottom && last ? 28 : 6, bottom && first ? 28 : 6);
+                    v.corners(top && first ? 28 : 4, top && last ? 28 : 4, bottom && last ? 28 : 4, bottom && first ? 28 : 4);
                     x += w + gap;
                 }
                 y += tiles.get(i - 1).getMeasuredHeight() + gap;
@@ -546,7 +543,7 @@ final class Picker implements Engine.Watcher {
         private Future<?> job;
         private boolean failed;
         private int veil = VEIL;
-        /** What the corner says: the place in a post, the age of a story, or that it is the one of the link. */
+        /** What the corner says: the age of a story, or that it is the one of the link. Empty in a post, where the place is only spoken. */
         private final String name;
         /** 1 while chosen. It can pass 1 for a moment. */
         private float in, seen = 1;
@@ -558,13 +555,13 @@ final class Picker implements Engine.Watcher {
             this.slide = slide;
             in = picks.get(position) ? 1 : 0;
             name = slide.index == album.linked ? u.a.getString(R.string.story_pick_this)
-                    : slide.taken > 0 ? age().toString() : String.valueOf(slide.index);
-            kind = u.pict(slide.unavailable ? "info" : slide.video ? "video" : "photo", u.muted, 26);
+                    : slide.taken > 0 ? age().toString() : "";
+            kind = u.pict(slide.unavailable ? "info" : slide.video ? "video" : "photo", u.muted, 24);
             tick = new RivaIcon("tick", u.onAccent, u.dp(16));
             label.setTypeface(u.heavy);
-            label.setTextSize(u.dp(12.5f * Math.min(1.35f, u.fontScale)));
+            label.setTextSize(u.dp(12 * Math.min(1.35f, u.fontScale)));
             StringBuilder says = new StringBuilder(u.a.getString(slide.video ? R.string.pick_video : R.string.pick_photo, slide.index, album.slides.size()));
-            if (slide.video && slide.duration > 0) says.append(", ").append(DateUtils.formatElapsedTime(slide.duration / 1000));
+            if (slide.video && slide.duration > 0) says.append(", ").append(StagePanel.spoken(u.a, Math.max(1000, slide.duration)));
             if (slide.silent) says.append(", ").append(u.a.getText(R.string.pick_silent));
             if (album.saved.contains(slide.index)) says.append(", ").append(u.a.getText(R.string.pick_saved));
             if (slide.taken > 0) says.append(", ").append(age());
@@ -572,7 +569,7 @@ final class Picker implements Engine.Watcher {
             if (slide.unavailable) says.append(", ").append(u.a.getText(R.string.pick_unavailable));
             setContentDescription(says);
             if (album.slides.size() == 1) return;
-            setBackground(u.shape(0, 16));
+            setBackground(u.shape(0, 20));
             u.press(this, () -> {
                 picks.flip(position);
                 refresh(true);
@@ -674,7 +671,7 @@ final class Picker implements Engine.Watcher {
             float t = solo ? 1 : in, calm = Math.max(0, Math.min(1, t)), d = u.density;
             float inset = slide.unavailable ? 0 : 7 * d * (1 - t);
             box.set(inset, inset, getWidth() - inset, getHeight() - inset);
-            for (int i = 0; i < 8; i++) radii[i] = slide.unavailable ? base[i] : base[i] * calm + 18 * d * (1 - calm);
+            for (int i = 0; i < 8; i++) radii[i] = slide.unavailable ? base[i] : base[i] * calm + 20 * d * (1 - calm);
             path.rewind();
             path.addRoundRect(box, radii, Path.Direction.CW);
             p.setStyle(Paint.Style.FILL);
@@ -689,20 +686,28 @@ final class Picker implements Engine.Watcher {
                 kind.draw(c);
             }
             if (picture != null) {
-                photo.setAlpha(Math.round(255 * seen * (.34f + .66f * calm)));
+                photo.setAlpha(Math.round(255 * seen * (.5f + .5f * calm)));
                 c.drawPath(path, photo);
             }
+            if (calm < 1) {
+                // A dark picture that steps back would melt into a dark panel.
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(d);
+                p.setColor(Ui.alpha(u.outline, 1 - calm));
+                c.drawPath(path, p);
+                p.setStyle(Paint.Style.FILL);
+            }
             boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
-            float pad = 7 * d;
-            if (!solo) {
+            float pad = 8 * d;
+            if (!solo && !name.isEmpty()) {
                 veil = slide.index == album.linked ? u.accent : VEIL;
                 pill(c, name, false, box.left + pad + (rtl ? 30 * d : 0), box.right - pad - (rtl ? 0 : 30 * d), box.top + pad, rtl, false);
                 veil = VEIL;
             }
-            String low = slide.silent ? u.a.getString(R.string.pick_silent) : slide.duration > 0 ? DateUtils.formatElapsedTime(slide.duration / 1000) : "";
+            String low = slide.silent ? u.a.getString(R.string.pick_silent) : slide.duration > 0 ? StagePanel.clock(Math.max(1000, slide.duration)) : "";
             if (!solo && album.saved.contains(slide.index)) pill(c, u.a.getString(R.string.pick_saved), false, box.left + pad, box.right - pad, box.bottom - pad, rtl, true);
             else if (slide.video && !(solo && slide.silent)) pill(c, low, !slide.silent, box.left + pad, box.right - pad, box.bottom - pad, rtl, true);
-            if (!solo) seal(c, rtl ? box.left + pad + 13 * d : box.right - pad - 13 * d, box.top + pad + 12 * d, t, calm);
+            if (!solo) seal(c, rtl ? box.left + pad + 12 * d : box.right - pad - 12 * d, box.top + pad + 12 * d, t, calm);
         }
 
         private void refused(Canvas c) {
@@ -720,7 +725,7 @@ final class Picker implements Engine.Watcher {
             boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
             label.setColor(u.muted);
             String n = name;
-            c.drawText(n, rtl ? getWidth() - u.dp(14) - label.measureText(n) : u.dp(14), u.dp(12) - label.ascent(), label);
+            if (!n.isEmpty()) c.drawText(n, rtl ? getWidth() - u.dp(14) - label.measureText(n) : u.dp(14), u.dp(12) - label.ascent(), label);
         }
         private CharSequence getTextOf() { return u.a.getText(R.string.pick_unavailable); }
 
@@ -746,32 +751,31 @@ final class Picker implements Engine.Watcher {
             c.drawText(fits, cursor + sign + between, middle - (label.ascent() + label.descent()) / 2, label);
         }
 
-        /** An empty ring that fills into a shell. */
+        /** An empty ring that fills. Plain on purpose: there can be many, and the pictures are what is being chosen. */
         private void seal(Canvas c, float x, float y, float t, float calm) {
-            float d = u.density, r = 12.5f * d * (.9f + .1f * t);
-            p.setColor(Ui.alpha(calm > .5f ? u.onAccent : u.surface, .5f + .5f * calm));
-            Forms.trace(sign, Forms.Kind.BUOY, Forms.Kind.SHELL, calm, x, y, r + 1.8f * d * calm, 40 * (1 - calm));
-            c.drawPath(sign, p);
+            float d = u.density, r = 12 * d;
+            if (move != null && move.isRunning() && picks.get(position) && calm < 1) {
+                // Taken: it sends out one ring.
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(2.5f * d * (1 - calm));
+                p.setColor(Ui.alpha(WHITE, .8f * (1 - calm)));
+                c.drawCircle(x, y, r * (1 + .8f * calm), p);
+                p.setStyle(Paint.Style.FILL);
+            }
+            p.setColor(0x4d000000);
+            c.drawCircle(x, y, r, p);
             if (calm > 0) {
-                Forms.trace(sign, Forms.Kind.BUOY, Forms.Kind.SHELL, calm, x, y, r * calm, 40 * (1 - calm));
-                p.setColor(u.accent);
-                c.drawPath(sign, p);
+                p.setColor(Ui.alpha(u.accent, calm));
+                c.drawCircle(x, y, (r - d) * (.5f + .5f * calm), p);
                 int half = Math.round(8 * d * Math.max(0, t));
                 tick.setBounds(Math.round(x) - half, Math.round(y) - half, Math.round(x) + half, Math.round(y) + half);
                 tick.setAlpha(Math.round(255 * calm));
                 tick.reveal(calm);
                 tick.draw(c);
             }
-            if (calm == 1) return;
             p.setStyle(Paint.Style.STROKE);
-            if (move != null && move.isRunning() && picks.get(position)) {
-                // Taken: it sends out one ring.
-                p.setStrokeWidth(2.5f * d * (1 - calm));
-                p.setColor(Ui.alpha(u.accent, .7f * (1 - calm)));
-                c.drawCircle(x, y, r * (1 + 1.3f * calm), p);
-            }
             p.setStrokeWidth(2 * d);
-            p.setColor(Ui.alpha(u.ink, .62f * (1 - calm)));
+            p.setColor(WHITE);
             c.drawCircle(x, y, r - d, p);
             p.setStyle(Paint.Style.FILL);
         }

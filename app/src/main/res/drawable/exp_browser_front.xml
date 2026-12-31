@@ -1,14 +1,16 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <group android:scaleX="1.5" android:scaleY="1.5" android:translateX="36" android:translateY="36">
-        <path android:pathData="M7.3,3.9H16.7A4.4,4.4 0 0 1 21.1,8.3V15.7A4.4,4.4 0 0 1 16.7,20.1H7.3A4.4,4.4 0 0 1 2.9,15.7V8.3A4.4,4.4 0 0 1 7.3,3.9Z"
-            android:fillColor="@color/exp_shortcut_mark" android:fillAlpha=".1"
-            android:strokeColor="@color/exp_shortcut_mark" android:strokeWidth="1.88" android:strokeLineCap="round" android:strokeLineJoin="round"/>
-        <path android:pathData="M3.2,9.1H20.8"
-            android:strokeColor="@color/exp_shortcut_mark" android:strokeWidth="1.88" android:strokeLineCap="round" android:strokeLineJoin="round"/>
-        <path android:pathData="M6.9,6.55h.01M9.9,6.55h.01"
-            android:strokeColor="@color/exp_shortcut_mark" android:strokeWidth="1.88" android:strokeLineCap="round" android:strokeLineJoin="round"/>
-        <path android:pathData="M6.9,14.8C8.8,13.2 10.2,13.2 12,14.8C13.8,16.4 15.2,16.4 17.1,14.8"
-            android:strokeColor="@color/exp_shortcut_mark" android:strokeWidth="1.88" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <!-- A page with the sea in it. -->
+    <group android:scaleX="1.6" android:scaleY="1.6" android:translateX="34.8" android:translateY="34.96">
+        <path android:fillColor="#FFFFFF" android:pathData="M7.5,3.8H16.5C19.0406,3.8 21.1,5.85942 21.1,8.4V15.6C21.1,18.1406 19.0406,20.2 16.5,20.2H7.5C4.95942,20.2 2.9,18.1406 2.9,15.6V8.4C2.9,5.85942 4.95942,3.8 7.5,3.8Z"/>
+        <group>
+            <clip-path android:pathData="M7.5,3.8H16.5C19.0406,3.8 21.1,5.85942 21.1,8.4V15.6C21.1,18.1406 19.0406,20.2 16.5,20.2H7.5C4.95942,20.2 2.9,18.1406 2.9,15.6V8.4C2.9,5.85942 4.95942,3.8 7.5,3.8Z"/>
+            <path android:fillColor="#FF7445" android:pathData="M15.2,12A3,3 0 1 1 15.2,18A3,3 0 1 1 15.2,12Z"/>
+            <path android:fillColor="#8DBBE0" android:pathData="M-13.4,16.6C-9.8,16.6 -8.4,14.2 -5.6,14.2C-3.4,14.2 -2.8,16.6 0.6,16.6C4.2,16.6 5.6,14.2 8.4,14.2C10.6,14.2 11.2,16.6 14.6,16.6C18.2,16.6 19.6,14.2 22.4,14.2C24.6,14.2 25.2,16.6 28.6,16.6V30H-13.4Z"/>
+        </group>
+        <path android:pathData="M7.5,3.8H16.5C19.0406,3.8 21.1,5.85942 21.1,8.4V15.6C21.1,18.1406 19.0406,20.2 16.5,20.2H7.5C4.95942,20.2 2.9,18.1406 2.9,15.6V8.4C2.9,5.85942 4.95942,3.8 7.5,3.8ZM2.9,9H21.1"
+            android:strokeColor="@color/exp_shortcut_mark" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+        <path android:pathData="M6.6,6.5H6.61M9.4,6.5H9.41"
+            android:strokeColor="@color/exp_shortcut_mark" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"/>
     </group>
 </vector>

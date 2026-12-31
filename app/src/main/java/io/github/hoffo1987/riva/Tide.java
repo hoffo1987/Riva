@@ -97,7 +97,7 @@ final class Tide extends View {
         veil.setShader(drift);
         if (getHeight() == 0) return;
         deep.setShader(boat ? new LinearGradient(0, level() - u.dp(3), 0, level() + depth(), color,
-                Ui.mix(color, u.dark ? 0xff3b3f86 : 0xff1a2160, .42f), Shader.TileMode.CLAMP) : null);
+                Ui.mix(color, u.dark ? 0xff2c4a80 : 0xff0f1f45, .42f), Shader.TileMode.CLAMP) : null);
         deep.setColor(color);
     }
     private float level() { return boat ? getHeight() - 21 * u.density : getHeight() / 2f - 2.2f * u.density; }
@@ -145,7 +145,11 @@ final class Tide extends View {
         buoy(c, w - 9 * d, y, amp, pin, w);
         float rise = lift(x, amp, pin, w), slope = (lift(x + 7 * d, amp, pin, w) - lift(x - 7 * d, amp, pin, w)) / (14 * d);
         float roll = (float) -Math.toDegrees(Math.atan(slope)) * .8f - gust * 3.2f + (landed < 0 ? 0 : (float) (Math.exp(-landed * 3.6) * Math.sin(landed * 11)) * -5);
-        sail.draw(c, x, y - rise + 2.6f * d, SCALE * d, roll, landed >= 0 ? .4f * (float) Math.exp(-landed * 3) : .35f * (float) Math.sin(t * 2.6f) + .55f * gust);
+        // The boat measures itself in dp: in pixels it would paint far more detail than anyone can see.
+        c.save();
+        c.scale(d, d);
+        sail.draw(c, x / d, (y - rise) / d + 2.6f, SCALE, roll, landed >= 0 ? .4f * (float) Math.exp(-landed * 3) : .35f * (float) Math.sin(t * 2.6f) + .55f * gust);
+        c.restore();
 
         c.save();
         c.clipPath(basin);
@@ -278,10 +282,10 @@ final class Tide extends View {
         float lamp = landed < 0 ? 0 : Math.min(1, landed / .16f);
         if (landed >= 0 && landed < .7f) {
             float f = landed / .7f, grow = 1 - (1 - f) * (1 - f);
-            p.setColor(Ui.alpha(u.sun, .5f * (1 - f)));
+            p.setColor(Ui.alpha(u.sail, .5f * (1 - f)));
             c.drawCircle(0, -14.5f * d, (3 + 9 * grow) * d, p);
         }
-        int body = u.dark ? Ui.mix(u.sun, 0xff2a1408, .18f) : u.sun;
+        int body = u.dark ? Ui.mix(u.sail, 0xff2a1408, .18f) : u.sail;
         p.setColor(body);
         shape.rewind();
         shape.moveTo(-5.6f * d, 4 * d);
@@ -298,7 +302,16 @@ final class Tide extends View {
         shape.lineTo(4.2f * d, -2.6f * d);
         shape.close();
         c.drawPath(shape, p);
-        p.setColor(Ui.mix(Ui.mix(track, u.ink, .3f), u.sun, lamp));
+        // The side away from the light, over the body and its white band alike.
+        p.setColor(0x3d2a1a5c);
+        shape.rewind();
+        shape.moveTo(-5.6f * d, 4 * d);
+        shape.quadTo(-5.4f * d, -1 * d, -2.2f * d, -8.6f * d);
+        shape.quadTo(-1.4f * d, -9.2f * d, -.4f * d, -9.3f * d);
+        shape.quadTo(-1.8f * d, -3 * d, -1.4f * d, 4 * d);
+        shape.close();
+        c.drawPath(shape, p);
+        p.setColor(Ui.mix(Ui.mix(track, u.ink, .3f), u.sail, lamp));
         c.drawCircle(0, -14.5f * d, (1.9f + .9f * lamp) * d, p);
         p.setColor(body);
         c.drawRect(-.7f * d, -13 * d, .7f * d, -9 * d, p);

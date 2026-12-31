@@ -7,12 +7,10 @@ import android.graphics.Path;
 import android.os.SystemClock;
 import android.view.View;
 
-/** Short waits. A small sea shut in a glass float: every time the shape rolls over, the water sloshes and settles. */
+/** Short waits. A small sea shut in a pebble of glass, that breathes: one breath every 1.6 seconds. */
 @SuppressLint("ViewConstructor")
 final class Loader extends View {
-    private static final Forms.Kind[] ORDER = {Forms.Kind.SHELL, Forms.Kind.STARFISH, Forms.Kind.PEBBLE,
-            Forms.Kind.SUN, Forms.Kind.HELM, Forms.Kind.BUOY};
-    private static final int BEAT = 860;
+    private static final int BEAT = 1600;
     private final Ui u;
     private final int size;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -40,25 +38,23 @@ final class Loader extends View {
         if (start == 0) start = now;
         boolean run = u.fx.enabled();
         long elapsed = run ? now - start : 0;
-        int index = (int) (elapsed / BEAT);
-        float beat = run ? elapsed % BEAT * .001f : 1, t = run ? elapsed * .001f : .4f;
-        float f = run ? Motion.LIVELY.getInterpolation(Math.min(1, elapsed % BEAT / (float) Motion.LIVELY.millis)) : 0;
-        float cx = getWidth() / 2f, cy = getHeight() / 2f, r = Math.min(getWidth(), getHeight()) * .5f * .94f;
-        Forms.trace(glass, ORDER[index % ORDER.length], ORDER[(index + 1) % ORDER.length], f, cx, cy, r, run ? (index + f) * 40 : 0);
+        float turn = elapsed % (2 * BEAT) / (float) BEAT * 2 * (float) Math.PI, t = run ? elapsed * .001f : .4f;
+        float breath = run ? .5f - .5f * (float) Math.cos(turn) : .5f;
+        float cx = getWidth() / 2f, cy = getHeight() / 2f, r = Math.min(getWidth(), getHeight()) * .5f * (.88f + .1f * breath);
+        Forms.trace(glass, Forms.Kind.PEBBLE, Forms.Kind.PEBBLE, 0, cx, cy, r, 0);
         p.setColor(u.tint);
         c.drawPath(glass, p);
         int count = c.save();
         c.clipPath(glass);
-        // Shut in, the water swings as one. The roll sets it going and friction stops it.
-        float swing = (index % 2 == 0 ? 1 : -1) * (float) (Math.exp(-beat * 3.1) * Math.sin(beat * 10.5)) * r * .34f;
-        float amp = r * (.065f + .05f * (float) Math.exp(-beat * 3));
-        body(c, cx, cy - r * .02f, r, -swing * .7f, t * .7f + 9, amp, far);
-        body(c, cx, cy + r * .1f, r, swing, t, amp, u.accent);
+        // The water rises as the glass fills with air, and swings once every two breaths.
+        float swing = run ? (float) Math.sin(turn / 2) * r * .13f : 0, amp = r * .07f, level = cy + r * (.2f - .2f * breath);
+        body(c, cx, level - r * .12f, r, -swing * .7f, t * .7f + 9, amp, far);
+        body(c, cx, level, r, swing, t, amp, u.accent);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(Math.max(1.2f * u.density, r * .055f));
         p.setColor(foam);
         water.rewind();
-        surface(cx, cy + r * .1f + p.getStrokeWidth() * .6f, r * .82f, swing * .82f, t, amp);
+        surface(cx, level + p.getStrokeWidth() * .6f, r * .82f, swing * .82f, t, amp);
         c.drawPath(water, p);
         p.setStyle(Paint.Style.FILL);
         for (int i = 0; i < 3 && run; i++) {

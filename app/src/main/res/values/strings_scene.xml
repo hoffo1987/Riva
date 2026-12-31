@@ -5,7 +5,7 @@
     <string name="brief_off">Sign-in is off</string>
     <string name="brief_ended">Sign-in expired</string>
     <string name="brief_check">Check needed</string>
-    <string name="brief_wait">The site asks for a pause</string>
+    <string name="brief_wait">The site asks you to wait</string>
     <string name="brief_browser">Save it in the browser</string>
     <string name="brief_expired">Story no longer online</string>
     <string name="brief_login">Account needed</string>
@@ -18,4 +18,10 @@
     <string name="brief_local">File can’t be read</string>
     <string name="brief_interrupted">Download interrupted</string>
     <string name="brief_site">Post can’t be read</string>
+    <!-- The site of a download, below its state. -->
+    <string name="brief_from">From %s</string>
+    <!-- 1 is the site, 2 the whole sentence with the reason. -->
+    <string name="brief_from_why">From %1$s. %2$s</string>
+    <string name="brief_more">See\u00A0why.</string>
+    <string name="brief_known">Open it or save it again.</string>
 </resources>

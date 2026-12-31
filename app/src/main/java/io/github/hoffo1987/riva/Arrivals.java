@@ -18,7 +18,7 @@ import java.util.List;
 
 /** Every request in one panel. A tap opens one of them in place, with whatever can be done about it. */
 final class Arrivals implements Engine.Watcher, Back.Step {
-    private static final int[] NAMES = {R.string.arrivals_now, R.string.arrivals_ask, R.string.arrivals_today, R.string.arrivals_older};
+    private static final int[] NAMES = {R.string.arrivals_ask, R.string.arrivals_now, R.string.arrivals_today, R.string.arrivals_older};
     private final MainActivity a;
     private final Ui u;
     private final Engine engine;
@@ -44,13 +44,13 @@ final class Arrivals implements Engine.Watcher, Back.Step {
         u = a.ui;
         engine = Engine.get(a);
         list = u.col();
-        TextView title = u.title(R.string.arrivals_title, 22);
+        TextView title = u.section(R.string.arrivals_title);
         u.pad(title, 0, 4, 0, 0);
         u.add(list, title);
         for (int i = 0; i < NAMES.length; i++) {
-            names[i] = u.text(NAMES[i], 14.5f, true, u.muted);
+            names[i] = u.text(NAMES[i], 14, true, u.muted);
             names[i].setAccessibilityHeading(true);
-            u.pad(names[i], 0, i == 0 ? 16 : 22, 0, 10);
+            u.pad(names[i], 0, 24, 0, 8);
             u.add(list, names[i]);
             boxes[i] = u.col();
             u.add(list, boxes[i]);
@@ -108,7 +108,7 @@ final class Arrivals implements Engine.Watcher, Back.Step {
     // The list
 
     private static int section(Download d, long midnight) {
-        return d.state.active() ? 0 : d.state.asks() ? 1 : d.updated >= midnight ? 2 : 3;
+        return d.state.asks() ? 0 : d.state.active() ? 1 : d.updated >= midnight ? 2 : 3;
     }
 
     private void sync(List<Download> all) {
@@ -133,12 +133,12 @@ final class Arrivals implements Engine.Watcher, Back.Step {
 
     private View nothing() {
         LinearLayout box = u.col();
-        u.pad(box, 0, 10, 0, 10);
+        u.pad(box, 0, 16, 0, 8);
         u.add(box, Scene.of(u, Scene.Kind.HARBOR));
         u.gap(box, 20);
-        u.add(box, u.text(R.string.arrivals_empty_title, 16, true, u.ink));
+        u.add(box, u.row(R.string.arrivals_empty_title));
         u.gap(box, 4);
-        u.add(box, u.text(R.string.arrivals_empty, 14.5f, false, u.muted));
+        u.add(box, u.body(R.string.arrivals_empty));
         return box;
     }
 
@@ -181,10 +181,10 @@ final class Arrivals implements Engine.Watcher, Back.Step {
         u.add(box, panel);
         panel.bind(d, 0);
         if (!d.caption.isEmpty()) {
-            TextView words = u.text(d.caption, 14.5f, false, u.ink);
+            TextView words = u.text(d.caption, 14, false, u.ink);
             words.setMaxLines(3);
             words.setEllipsize(TextUtils.TruncateAt.END);
-            u.pad(words, 0, 14, 0, 0);
+            u.pad(words, 0, 16, 0, 0);
             u.add(box, words);
         }
         deeds = u.col();
@@ -209,7 +209,7 @@ final class Arrivals implements Engine.Watcher, Back.Step {
         }
         if (over) rows.add(deed("close", R.string.arrivals_remove, files ? R.string.arrivals_stay : 0, () -> engine.remove(d.id)));
         if (!rows.isEmpty()) {
-            u.gap(deeds, 18);
+            u.gap(deeds, 16);
             u.add(deeds, u.group(rows.toArray(new View[0])));
         }
 
@@ -238,7 +238,7 @@ final class Arrivals implements Engine.Watcher, Back.Step {
     /** What this request has brought, in the order of the post. The last picture speaks for the ones that do not fit. */
     private View strip(Download d) {
         LinearLayout row = u.row();
-        row.setPadding(0, u.dp(18), 0, 0);
+        row.setPadding(0, u.dp(16), 0, 0);
         int n = d.files.size(), shown = Math.min(n, u.tight() ? 3 : 4);
         boolean rtl = a.root.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
         for (int i = 0; i < shown; i++) {
@@ -250,10 +250,10 @@ final class Arrivals implements Engine.Watcher, Back.Step {
             if (i == shown - 1 && n > shown) {
                 TextView more = u.text("+" + (n - shown), 16, true, 0xffffffff);
                 more.setGravity(Gravity.CENTER);
-                more.setBackgroundColor(0x9a101022);
+                more.setBackgroundColor(0xb80e1a32);
                 cell.addView(more, Ui.M, Ui.M);
             }
-            float s = u.dp(i == 0 ? 28 : 6), e = u.dp(i == shown - 1 ? 28 : 6), l = rtl ? e : s, r = rtl ? s : e;
+            float s = u.dp(i == 0 ? 28 : 4), e = u.dp(i == shown - 1 ? 28 : 4), l = rtl ? e : s, r = rtl ? s : e;
             GradientDrawable shape = u.shape(u.high, 0);
             shape.setCornerRadii(new float[]{l, l, r, r, r, r, l, l});
             cell.setBackground(shape);
@@ -262,7 +262,7 @@ final class Arrivals implements Engine.Watcher, Back.Step {
             cell.setAccessibilityDelegate(Ui.BUTTON);
             int at = i;
             u.press(cell, () -> view(d, at));
-            if (i > 0) u.gap(row, 3);
+            if (i > 0) u.gap(row, 4);
             row.addView(cell, new LinearLayout.LayoutParams(0, u.dp(112), 1));
             a.library.load(v, item, u.dp(140));
         }
@@ -272,16 +272,18 @@ final class Arrivals implements Engine.Watcher, Back.Step {
     private View deed(String icon, int label, int note, Runnable act) {
         LinearLayout row = u.row();
         row.setBackground(u.shape(u.surface, 28));
-        row.setMinimumHeight(u.dp(60));
-        u.pad(row, 18, 10, 18, 10);
-        u.add(row, u.icon(icon, u.onTint, 22), 24, 24);
-        u.gap(row, 16);
+        row.setMinimumHeight(u.dp(note == 0 ? 56 : 72));
+        u.pad(row, 16, 12, 16, 12);
+        if (!u.tight()) {
+            u.add(row, u.icon(icon, u.ink, 24), 40, 24);
+            u.gap(row, 12);
+        }
         LinearLayout words = u.col();
         words.setGravity(Gravity.CENTER_VERTICAL);
-        u.add(words, u.text(label, 16, true, u.ink));
+        u.add(words, u.row(label));
         if (note != 0) {
-            u.gap(words, 2);
-            u.add(words, u.text(note, 13.5f, false, u.muted));
+            u.gap(words, 4);
+            u.add(words, u.body(note));
         }
         u.flex(row, words);
         row.setScreenReaderFocusable(true);

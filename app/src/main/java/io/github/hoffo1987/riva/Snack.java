@@ -1,6 +1,9 @@
 package io.github.hoffo1987.riva;
 
 import android.annotation.SuppressLint;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.VelocityTracker;
@@ -23,6 +26,10 @@ final class Snack extends LinearLayout {
     private final Swell across, down;
     private int patience;
     private boolean gone;
+    /** When it goes away, and what was left when a finger stopped the clock. */
+    private long until, left;
+    private boolean held, level;
+    private final Paint water = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     private Snack(Ui u) {
         super(u.a);
@@ -45,13 +52,14 @@ final class Snack extends LinearLayout {
         dismiss(host);
         Snack s = new Snack(u);
         s.expired = expired;
-        int fill = u.dark ? 0xffe9eaf6 : 0xff23273d, ink = u.dark ? 0xff14172a : 0xfff7f7ff;
+        int fill = u.dark ? 0xffe6eaf4 : 0xff15295a, ink = u.dark ? 0xff131c2c : 0xffffffff, accent = u.dark ? 0xff254683 : 0xffffc79a;
         s.setGravity(Gravity.CENTER_VERTICAL);
-        s.setBackground(u.shape(fill, 26));
-        s.setElevation(u.dp(8));
+        s.setBackground(u.shape(fill, 28));
+        s.setClipToOutline(true);
+        u.raise(s);
         s.setMinimumHeight(u.dp(52));
         u.pad(s, 20, 4, action == null ? 20 : 6, 4);
-        TextView t = u.text(text, 14.5f, false, ink);
+        TextView t = u.text(text, 14, false, ink);
         u.pad(t, 0, 8, 0, 8);
         t.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
         s.addView(t, new LayoutParams(Ui.W, Ui.W, 1));
@@ -61,7 +69,8 @@ final class Snack extends LinearLayout {
                 s.leave(false);
                 act.run();
             });
-            b.setTextColor(u.dark ? Ui.mix(u.color(u.palette), 0xff101430, .55f) : Ui.mix(u.accent, 0xffffffff, .62f));
+            b.setTextColor(accent);
+            u.fx.feedback(b, b.getBackground(), null, Ui.alpha(ink, .14f), accent);
             s.addView(b, Ui.W, Ui.W);
         }
         FrameLayout.LayoutParams p = u.frame(Ui.W, Ui.W, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
@@ -74,7 +83,40 @@ final class Snack extends LinearLayout {
         int flags = AccessibilityManager.FLAG_CONTENT_TEXT | (action == null ? 0 : AccessibilityManager.FLAG_CONTENT_CONTROLS);
         int base = action == null ? 3200 : 5500;
         s.patience = am == null ? base : am.getRecommendedTimeoutMillis(base, flags);
-        s.postDelayed(s.timeout, s.patience);
+        s.level = expired != null && action != null && u.fx.enabled();
+        s.water.setColor(accent);
+        s.count(s.patience);
+    }
+
+    // The clock. Nobody reads and holds it at the same time against it, so it stops under a finger
+
+    private void count(long millis) {
+        held = false;
+        until = SystemClock.uptimeMillis() + millis;
+        removeCallbacks(timeout);
+        postDelayed(timeout, millis);
+        invalidate();
+    }
+    @Override public boolean dispatchTouchEvent(MotionEvent e) {
+        int action = e.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN && !gone) {
+            held = true;
+            left = Math.max(0, until - SystemClock.uptimeMillis());
+            removeCallbacks(timeout);
+        }
+        boolean used = super.dispatchTouchEvent(e);
+        // It goes on from where it was, with time enough to lift the finger and read again.
+        if (held && !gone && (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL)) count(Math.max(left, Math.min(patience, 1500)));
+        return used;
+    }
+    /** While something can still be undone, the water left says for how long. */
+    @Override protected void dispatchDraw(Canvas c) {
+        super.dispatchDraw(c);
+        if (!level) return;
+        float share = Math.max(0, Math.min(1, (held ? left : until - SystemClock.uptimeMillis()) / (float) patience)), in = u.dp(18), wide = (getWidth() - 2 * in) * share;
+        float from = getLayoutDirection() == LAYOUT_DIRECTION_RTL ? getWidth() - in - wide : in;
+        if (wide > 0) c.drawRect(from, getHeight() - u.dp(2), from + wide, getHeight(), water);
+        if (share > 0 && !held && !gone) postInvalidateOnAnimation();
     }
 
     /** Ends the current line now and runs what it was holding back. */
@@ -125,8 +167,6 @@ final class Snack extends LinearLayout {
         sideways = dx > dy;
         x0 = e.getRawX() - across.value;
         y0 = e.getRawY() - down.value;
-        // Nobody reads and holds it at the same time against a clock.
-        removeCallbacks(timeout);
         return true;
     }
     @SuppressLint("ClickableViewAccessibility")
@@ -146,10 +186,8 @@ final class Snack extends LinearLayout {
             speed = null;
             if (!dragging) return true;
             boolean out = action == MotionEvent.ACTION_UP && (Math.abs(v) > u.dp(500) ? v * at > 0 : Math.abs(at) > (sideways ? getWidth() * .3f : u.dp(26)));
-            if (!out) {
-                (sideways ? across : down).to(0, v, null);
-                postDelayed(timeout, patience);
-            } else {
+            if (!out) (sideways ? across : down).to(0, v, null);
+            else {
                 over(true);
                 if (sideways) across.tune(1, 420).away(Math.signum(at) * (getWidth() + getLeft()), v, this::remove);
                 else down.tune(1, 700).away(u.dp(76), v, this::remove);

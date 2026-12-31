@@ -15,9 +15,9 @@ final class Consent {
 
     static LinearLayout words(Ui u) {
         LinearLayout box = u.col();
-        u.add(box, u.title(R.string.story_note, 22));
+        u.add(box, u.section(R.string.story_note));
         u.gap(box, 8);
-        u.add(box, u.text(R.string.story_note_detail, 14.5f, false, u.muted));
+        u.add(box, u.body(R.string.story_note_detail));
         return box;
     }
     static LinearLayout choices(Ui u, Runnable then) {

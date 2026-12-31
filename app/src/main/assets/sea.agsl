@@ -17,9 +17,10 @@ float noise(float2 q) {
     f = f * f * (3. - 2. * f);
     return mix(mix(hash(i), hash(i + float2(1., 0.)), f.x), mix(hash(i + float2(0., 1.)), hash(i + float2(1., 1.)), f.x), f.y);
 }
-// A row of lenses: x and y inside the cell, half length and half height. 1 inside, with a soft edge of one pixel.
+// A row of lenses, pointed at both ends: x and y inside the cell, half length and half height. 1 inside, with a soft edge of one pixel.
 float lens(float2 at, float a, float b, float edge) {
-    float r = length(at / float2(max(a, .001), b));
+    float2 f = at / float2(max(a, .001), b);
+    float r = abs(f.y) + f.x * f.x;
     return a < .02 ? 0. : 1. - smoothstep(1. - edge, 1. + edge, r);
 }
 
@@ -42,7 +43,9 @@ half4 main(float2 p) {
 
     // Body of the water, then what it reflects: almost everything far away, little under our eyes.
     half3 c = mix(mid.rgb, deep.rgb, half(smoothstep(.10, .60, v)));
-    c = mix(c, shoal.rgb, half(smoothstep(.62, 1.02, v + (a - .5) * .10)));
+    // Counted from the shore: the sand starts at the same distance on every phone.
+    float off = area.y - d;
+    c = mix(c, shoal.rgb, half(1. - smoothstep(20., 84., off + (a - .5) * 26.)));
     float lean = (h - .5) * (2.6 + 58. * s) * (1. + .6 * gust) + wave * 10.;
     float2 m = float2(p.x + lean, d + (b - .5) * (1.6 + 30. * s) * step(2., d));
     half3 seen = land.eval((m + float2(landAt.x, 0.)) * landAt.y).rgb;
@@ -55,13 +58,18 @@ half4 main(float2 p) {
     c = mix(c, mix(far.rgb, c, .30), half(crest * (.30 - .16 * v)));
     c = mix(c, mix(deep.rgb, mid.rgb, .12), half(hollow * (.42 - .20 * v) * smoothstep(.0, .12, v)));
 
-    // Light that dances on the sand where it is shallow.
-    float low = smoothstep(.60, .92, v);
+    // Light that dances on the sand, only in the last steps of water.
+    float low = 1. - smoothstep(30., 62., off);
     if (low > 0.) {
-        float2 k = q * float2(3.1, 5.2);
-        float net = abs(noise(k + float2(t * .22, t * .30)) - noise(k * 1.07 + float2(4. - t * .26, 7. + t * .18)));
-        c = mix(c, mix(shoal.rgb, spark.rgb, .62), half((1. - smoothstep(.0, .09, net)) * low * .30));
+        // Two nets of light slide over each other and shine where they cross.
+        float2 k = float2(p.x + lean * .4, d * 1.9) * .060;
+        float one = 1. - abs(2. * noise(k + float2(t * .11, b * 1.3 + t * .07)) - 1.), two = 1. - abs(2. * noise(k * 1.23 + float2(7. - t * .09, a * 1.4 - t * .06)) - 1.);
+        one *= one * one; two *= two * two;
+        c = mix(c, mix(shoal.rgb, spark.rgb, .70), half((.55 * one * one + .55 * two * two + .9 * one * two) * low * .26));
     }
+
+    // Near the shore the bottom is seen and the surface no longer is a mirror.
+    float calm = smoothstep(14., 74., off);
 
     // Boats, broken by the same water.
     for (int i = 0; i < 4; i++) {
@@ -73,7 +81,7 @@ half4 main(float2 p) {
         if (at.x < 0. || at.x > 116. || at.y < 0.) continue;
         half4 hull = rig.eval(at / float2(116., 105.) * rigSize);
         float gap = smoothstep(.0, soft, abs(h - .5) - .05 + .13 * (1. - below / 92.));
-        c = mix(c, hull.rgb / max(hull.a, .001), half(hull.a * o.w * gap * .74 * (1. - smoothstep(20., 92., below))));
+        c = mix(c, hull.rgb / max(hull.a, .001), half(hull.a * o.w * gap * (.22 + .52 * calm) * (1. - smoothstep(20., 92., below))));
         c = mix(c, deep.rgb, half(o.w * .45 * (1. - smoothstep(0., 5., below)) * hull.a));
     }
 
@@ -86,10 +94,11 @@ half4 main(float2 p) {
         float level = (p.x - area.x * .5) * .016 * exp((row + .5 - roll) / (many * 4.4));
         float across = level * (2.5 - f * .8) + hash(float2(row, 3. + f)) * 17. + t * (hash(float2(row, 8.)) - .5) * .5;
         float cell = floor(across), pulse = .5 + .5 * sin(t * (1.6 + 2. * hash(float2(cell, row + 5.))) + 6.3 * hash(float2(cell, row)));
-        float open = clamp(g * 1.5 * (.30 + .8 * pulse) - .20 - .42 * v * (.5 + .5 * sin(row * 1.9 + cell * 1.3 - t * .7)), 0., 1.) + .55 * step(.988, hash(float2(cell + 31., row))) * smoothstep(.5, 1., pulse) * (1. - g);
+        // It gets rare where the sand shines through.
+        float open = calm * clamp(g * 1.5 * (.30 + .8 * pulse) - .20 - .42 * v * (.5 + .5 * sin(row * 1.9 + cell * 1.3 - t * .7)), 0., 1.) + .55 * step(.988, hash(float2(cell + 31., row))) * smoothstep(.5, 1., pulse) * (1. - g);
         float edge = clamp(pixel * many * 2.6, .06, .9);
-        float lit = lens(float2(fract(across) - .5, fract(rows) - .5), .52 * open, .34, edge);
-        c = mix(c, spark.rgb, half(lit * sun.z * (.92 - .35 * f)));
+        float lit = lens(float2(fract(across) - .5, fract(rows) - .5), .52 * open, .38 * min(1., .12 + 1.5 * open), edge);
+        c = mix(c, spark.rgb, half(lit * sun.z * (.92 - .35 * f) * calm));
     }
     float line = exp(-pow((p.x - sun.x) / (sun.y * 1.7), 2.)) * (1. - smoothstep(0., 2.4, d));
     c = mix(c, spark.rgb, half(line * sun.z));

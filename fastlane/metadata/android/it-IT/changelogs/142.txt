@@ -1,0 +1,8 @@
+Un nuovo aspetto per tutta l'app.
+* Nuovo colore di partenza, Baia: blu e nebbia, con l'arancio della vela. Gli altri sono in Preferenze.
+* La barra mostra sempre i nomi delle pagine.
+* Immagini più grandi nell'archivio e testata che si ripiega.
+* Strumenti con il nome nel visore, Elimina a parte.
+* Tutti i disegni e l'icona rifatti.
+* Preferenze più brevi, con le anteprime.
+* Meglio con testo grande, telefoni stretti e lettori di schermo.

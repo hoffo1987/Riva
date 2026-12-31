@@ -13,6 +13,8 @@ import android.widget.TextView;
 @SuppressLint({"ViewConstructor", "AppCompatCustomView"})
 final class Digits extends TextView {
     private static final int STEP = 24;
+    /** Space between the lines of small text: up to two, and from the third on. */
+    static final float CLOSE = 1.12f, AIRY = 1.24f;
     /** Null while the constructor of TextView is still running. */
     private final Ui u;
     /** The words before the last change, and where their line began. */
@@ -33,6 +35,14 @@ final class Digits extends TextView {
     Digits(Ui u) {
         super(u.a);
         this.u = u;
+    }
+
+    @Override protected void onMeasure(int w, int h) {
+        super.onMeasure(w, h);
+        float now = getLineSpacingMultiplier(), next = getLineCount() > 2 ? AIRY : CLOSE;
+        if (now == next || now != CLOSE && now != AIRY) return;
+        setLineSpacing(0, next);
+        super.onMeasure(w, h);
     }
 
     @Override public void setText(CharSequence s, BufferType type) {
