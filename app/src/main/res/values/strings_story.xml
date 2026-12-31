@@ -1,0 +1,38 @@
+<resources>
+    <string name="story_sign_in">Instagram shows stories only to signed-in people</string>
+    <string name="story_sign_in_detail">Sign in once in Riva’s browser. From then on, Riva reads the stories of public profiles that you share and also shows you the others of that person.</string>
+    <string name="story_off">Riva is not using your Instagram sign-in</string>
+    <string name="story_off_detail">Instagram shows stories only to signed-in people. Turn this on in the settings, or save the story from Riva’s browser.</string>
+    <string name="story_ended">Your Instagram sign-in has ended</string>
+    <string name="story_ended_detail">Sign in again in Riva’s browser, then try again.</string>
+    <string name="story_check">Instagram wants a check</string>
+    <string name="story_check_detail">Do it in Riva’s browser or in the Instagram app. Then wait 15 minutes and try again.</string>
+    <string name="story_wait">Instagram asks to wait</string>
+    <string name="story_wait_detail">Riva does not use your sign-in for 15 minutes. Try again after that.</string>
+    <string name="story_private">Riva does not save this story by itself</string>
+    <string name="story_private_detail">The profile is private, the story is only for some people, or Instagram does not say who can see it. Open the story in Riva’s browser and save it there.</string>
+    <string name="story_expired">This story is not online anymore</string>
+    <string name="story_expired_detail">Stories last 24 hours. If the author kept it in a highlight, share it from there.</string>
+    <string name="story_hidden">This story is not there</string>
+    <string name="story_hidden_detail">It was removed, it has expired, or its author does not show it to you.</string>
+    <string name="story_unread">Riva could not read this story</string>
+    <string name="story_unread_detail">Instagram did not give Riva its file. Open the story in Riva’s browser and save it there.</string>
+    <string name="story_open">Open Riva’s browser</string>
+
+    <!-- %s: the person, with the at sign -->
+    <string name="story_pick_title">Stories of %s</string>
+    <string name="story_pick_lit">Highlight of %s</string>
+    <string name="story_pick_nobody">Choose the stories</string>
+    <!-- %s: how many photos and videos -->
+    <string name="story_pick_linked">%s. The one from the link is already chosen, tap the others you want.</string>
+    <string name="story_pick_gone">The story of the link is gone. Still online: %s.</string>
+    <string name="story_pick_this">From link</string>
+
+    <string name="story_setting">Use my Instagram sign-in for stories</string>
+    <string name="story_setting_detail">When you share a story of a public profile, Riva asks Instagram for it as the person signed in to its browser. It also shows you the other stories that profile has online, and you choose which ones to save. The sign-in stays on this phone and goes only to Instagram. Riva never likes, follows or writes. It saves stories of private profiles or for close friends only when you tap to save them in the browser.</string>
+
+    <string name="story_note">Riva will use your Instagram sign-in</string>
+    <string name="story_note_detail">Instagram shows stories only to signed-in people. For each story you share, Riva asks Instagram with that sign-in, usually once and at most three times, and saves the story on this phone. The sign-in goes nowhere else. Heavy use of tools like this can bring Instagram to ask for a check. You can turn this off in the settings.</string>
+    <string name="story_note_yes">Use it</string>
+    <string name="story_note_no">Do not use it</string>
+</resources>

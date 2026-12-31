@@ -1,0 +1,96 @@
+<resources>
+    <string name="exp_quality">Video quality</string>
+    <string name="exp_quality_why">For the next downloads. When a site has a single version, Riva saves that one. Photos always come in their best version.</string>
+    <string name="exp_quality_best">Best</string>
+    <string name="exp_quality_best_more">The best version the site really has</string>
+    <string name="exp_quality_full">Full HD</string>
+    <string name="exp_quality_full_more">Up to 1080p</string>
+    <string name="exp_quality_hd">HD</string>
+    <string name="exp_quality_hd_more">Up to 720p, for smaller files</string>
+    <string name="exp_wifi">Only on Wi-Fi</string>
+    <string name="exp_wifi_more">On mobile data, downloads wait for you to be on Wi-Fi</string>
+    <string name="exp_folders">A folder for each author</string>
+    <string name="exp_folders_more">Inside Download/Riva, with the name of who posted</string>
+
+    <string name="exp_sites">Space by site</string>
+    <string name="exp_sites_more">Tap a site to see its files, largest first.</string>
+    <string name="exp_largest">Largest files</string>
+    <string name="exp_largest_more">The archive, starting from the heaviest</string>
+    <string name="exp_phone">From the phone</string>
+    <string name="exp_pair">%1$s, %2$s</string>
+    <plurals name="exp_files">
+        <item quantity="one">%d file</item>
+        <item quantity="other">%d files</item>
+    </plurals>
+
+    <string name="exp_export">Save a copy of the archive</string>
+    <string name="exp_export_more">Authors, captions, links and favorites in one file, without photos and videos</string>
+    <string name="exp_import">Restore from a copy</string>
+    <string name="exp_import_more">It adds what is missing and deletes nothing</string>
+    <string name="exp_export_none">There is nothing to copy yet</string>
+    <plurals name="exp_export_done">
+        <item quantity="one">Copy saved, with the story of %d file</item>
+        <item quantity="other">Copy saved, with the story of %d files</item>
+    </plurals>
+    <string name="exp_export_failed">The copy was not written. Choose another place and try again.</string>
+    <string name="exp_file_name">Riva archive %s.json</string>
+    <string name="exp_import_wait">Reading the copy</string>
+    <string name="exp_import_wrong">This is not a copy of the archive</string>
+    <string name="exp_import_wrong_more">Choose the file that ends in .json, the one Riva saved.</string>
+    <string name="exp_import_newer">This copy comes from a newer Riva</string>
+    <string name="exp_import_newer_more">Update Riva, then try again.</string>
+    <string name="exp_import_done">Copy restored</string>
+    <plurals name="exp_import_found">
+        <item quantity="one">%d file has its author, caption or link back.</item>
+        <item quantity="other">%d files have their author, caption or link back.</item>
+    </plurals>
+    <plurals name="exp_import_liked">
+        <item quantity="one">%d favorite is back.</item>
+        <item quantity="other">%d favorites are back.</item>
+    </plurals>
+    <string name="exp_import_same">Nothing was missing: everything in the copy was already here.</string>
+    <plurals name="exp_import_away">
+        <item quantity="one">%d file of the copy is not in the archive. Riva will recognize it when you import it or save it again.</item>
+        <item quantity="other">%d files of the copy are not in the archive. Riva will recognize them when you import them or save them again.</item>
+    </plurals>
+    <string name="exp_away">Not on this phone</string>
+    <plurals name="exp_away_more">
+        <item quantity="one">%d post of your copy to save again</item>
+        <item quantity="other">%d posts of your copy to save again</item>
+    </plurals>
+    <string name="exp_away_why">They were in the copy you restored. Tap one to save it again, if the site still has it. If you kept the files, import them from the archive.</string>
+    <plurals name="exp_away_rest">
+        <item quantity="one">and %d more</item>
+        <item quantity="other">and %d more</item>
+    </plurals>
+    <string name="exp_away_forget">Forget this list</string>
+    <string name="exp_away_forgotten">List forgotten</string>
+    <string name="exp_done">Done</string>
+    <string name="exp_import_files">Import files</string>
+
+    <string name="exp_version">Riva %s</string>
+    <string name="exp_version_more">Look for a new version on GitHub</string>
+    <string name="exp_version_wait">Asking GitHub</string>
+    <string name="exp_version_same">You have the latest version</string>
+    <string name="exp_version_new">Version %s is out. Tap to open its page.</string>
+    <string name="exp_version_none">There is no public release yet</string>
+    <string name="exp_version_offline">There is no connection. Try again when you are online.</string>
+    <string name="exp_version_busy">GitHub is not answering right now. Try again later.</string>
+    <string name="exp_independent">An independent app, not affiliated with the sites it reads.</string>
+
+    <string name="exp_tile">Paste in Riva</string>
+    <string name="exp_tile_row">Tile in quick settings</string>
+    <string name="exp_tile_more">Opens Riva ready to paste, from any app</string>
+    <string name="exp_tile_there">The tile is already in quick settings</string>
+    <string name="exp_tile_added">Tile added. Swipe down from the top of the screen to use it.</string>
+    <string name="exp_paste">Paste a link</string>
+    <string name="exp_paste_more">Riva reads what you copied when you tap the button, not before.</string>
+    <string name="exp_go_paste">Paste a link</string>
+    <string name="exp_go_paste_long">Paste a link</string>
+    <string name="exp_go_archive">Archive</string>
+    <string name="exp_go_archive_long">Open the archive</string>
+    <string name="exp_go_browser">Browser</string>
+    <string name="exp_go_browser_long">Open the browser in Riva</string>
+
+    <string name="exp_follow">Downloads go on without notifications too. Follow them in Riva, on Home.</string>
+</resources>

@@ -1,0 +1,12 @@
+<resources>
+    <style name="Launch" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowSplashScreenBackground">@color/background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/launch_sail</item>
+        <item name="android:windowSplashScreenAnimationDuration">500</item>
+    </style>
+    <!-- For whoever turned motion off in Riva. -->
+    <style name="Riva.Still">
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/launch_scene</item>
+        <item name="android:windowSplashScreenAnimationDuration">0</item>
+    </style>
+</resources>

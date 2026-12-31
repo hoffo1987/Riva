@@ -1,0 +1,72 @@
+<resources>
+    <string name="archive_search">Search</string>
+    <string name="archive_search_more">Search by name, site, author or caption</string>
+    <string name="archive_clear">Clear search</string>
+    <string name="archive_import">Add from the phone</string>
+    <string name="archive_order">View and order</string>
+    <string name="archive_everything">All</string>
+    <string name="archive_photos">Photos</string>
+    <string name="archive_videos">Videos</string>
+    <string name="archive_favorites">Favorites</string>
+    <string name="archive_phone">From the phone</string>
+    <string name="archive_today">Today</string>
+    <string name="archive_yesterday">Yesterday</string>
+    <plurals name="archive_files">
+        <item quantity="one">%d file</item>
+        <item quantity="other">%d files</item>
+    </plurals>
+    <!-- 3 of 11 files -->
+    <string name="archive_some">%1$d of %2$s</string>
+    <!-- 11 files, 40 MB -->
+    <string name="archive_sum">%1$s, %2$s</string>
+    <plurals name="archive_picked">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+    <string name="archive_pick">Select</string>
+    <string name="archive_pick_all">Select all</string>
+    <string name="archive_pick_none">Deselect all</string>
+    <string name="archive_pick_part">Select %s</string>
+    <string name="archive_leave">Leave selection</string>
+    <string name="archive_share">Share</string>
+    <string name="archive_like">Favorite</string>
+    <string name="archive_unlike">Unfavorite</string>
+    <string name="archive_delete">Delete</string>
+    <plurals name="archive_deleted">
+        <item quantity="one">%d file deleted</item>
+        <item quantity="other">%d files deleted</item>
+    </plurals>
+    <string name="archive_undo">Undo</string>
+    <plurals name="archive_kept">
+        <item quantity="one">Android did not let Riva delete %d file. Remove it from the phone\'s file manager.</item>
+        <item quantity="other">Android did not let Riva delete %d files. Remove them from the phone\'s file manager.</item>
+    </plurals>
+    <string name="archive_too_many">You can share up to %d files at a time.</string>
+    <string name="archive_no_app">This phone has no app that can receive these files.</string>
+    <string name="archive_mosaic">Mosaic</string>
+    <string name="archive_list">List</string>
+    <string name="archive_newest">Newest first</string>
+    <string name="archive_oldest">Oldest first</string>
+    <string name="archive_largest">Largest first</string>
+    <string name="archive_longest">Longest first</string>
+    <string name="archive_size_big">Over 100 MB</string>
+    <string name="archive_size_middle">10 to 100 MB</string>
+    <string name="archive_size_small">Under 10 MB</string>
+    <string name="archive_time_long">Over 10 minutes</string>
+    <string name="archive_time_middle">1 to 10 minutes</string>
+    <string name="archive_time_short">Under a minute</string>
+    <string name="archive_empty">Nothing saved yet</string>
+    <string name="archive_empty_more">Share a post with Riva or paste its link. What you save is kept here and in Download/Riva.</string>
+    <string name="archive_none">No results</string>
+    <string name="archive_none_query">No file matches “%s”.</string>
+    <string name="archive_none_filter">No file passes the filters you chose.</string>
+    <string name="archive_none_liked">No favorites yet</string>
+    <string name="archive_none_liked_more">Hold a file, then tap Favorite. You will find it here.</string>
+    <string name="archive_reset">Show all files</string>
+    <!-- Spoken descriptions -->
+    <plurals name="archive_say_group">
+        <item quantity="one">carousel, %d file</item>
+        <item quantity="other">carousel, %d files</item>
+    </plurals>
+    <string name="archive_say_liked">favorite</string>
+</resources>

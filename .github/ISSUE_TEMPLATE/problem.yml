@@ -1,0 +1,34 @@
+name: Something does not work / Qualcosa non funziona
+description: A post that is not saved, a crash, a mistake in the words. / Un post che non si salva, una chiusura, un errore nei testi.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This page is public. Leave out private posts, cookies and media addresses copied from a log.
+        Questa pagina è pubblica. Non mettere post privati, cookie o indirizzi di file copiati da un log.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens / Cosa succede
+      description: What you did, what Riva said, and what you expected. / Cosa hai fatto, cosa ha detto Riva e cosa ti aspettavi.
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Link of the public post, if there is one / Link del post pubblico, se c'è
+  - type: input
+    id: riva
+    attributes:
+      label: Version of Riva / Versione di Riva
+      description: In Settings, under Help. / Nelle Preferenze, sotto Aiuto.
+      placeholder: 3.1.0
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and version of Android / Telefono e versione di Android
+    validations:
+      required: true

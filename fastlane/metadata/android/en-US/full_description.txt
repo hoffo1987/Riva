@@ -1,0 +1,27 @@
+Share a public post to Riva and its photos and videos land in Download/Riva on your phone. The download starts, and you stay in the app you came from.
+
+What you can do
+* Save a post with Share, or by pasting its link. Several links at once work too.
+* Pick single photos and videos from a carousel. Each file keeps its place in the post.
+* Share one Instagram story and see all those the profile has online.
+* Leave the app: downloads continue in the background and pick up by themselves when the connection returns or the phone restarts. A notification is optional.
+* Find everything in an archive you can search by author, caption and site, then share or delete. Save a copy of it for a new phone.
+* Get the best version the site offers to everyone. Riva never enlarges a file or passes off a smaller one as the best. If you want smaller videos, or downloads only on Wi-Fi, say so in Settings.
+* Keep only the sound of a video, unless it may be music lent by the site.
+* Use the app in English or Italian.
+
+Where it works
+Instagram and TikTok, plus other public sites, all read on the phone:
+Facebook, X, Threads, Pinterest, Bluesky, Twitch, Imgur, LinkedIn, Tumblr, Dailymotion, Snapchat, Mastodon
+From Facebook only videos and reels, from Twitch only clips, from Snapchat only Spotlight, from Mastodon the main servers.
+Public posts only. YouTube is not supported.
+
+What it does not do
+* No Riva account. A post you share is read without signing in anywhere. Only Instagram stories need your own sign-in, made in Riva's browser: it stays on the phone, goes only to Instagram, and is used only if you say yes.
+* No ads, no analytics, and no server of ours. Your phone talks to the site of the post, and to nobody else unless you ask.
+* No protected streams. Riva never saves a private post by itself: in its browser you can save what your own account shows you. Music from a site's licensed catalogue is left out: when it can be done properly, the video is saved without sound.
+
+Good to know
+Sites change often, so a link that works today can fail tomorrow until an update arrives. yt-dlp, the part that reads X, Pinterest, Bluesky, Twitch, Imgur and Dailymotion, can be updated from Settings, only when you ask: it comes from PyPI, the public Python index. For the other sites the fix comes with a new version of Riva.
+
+Save only what is yours or what you may keep. Riva is an independent project. It is not affiliated with Instagram, TikTok or any other site named here.

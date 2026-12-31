@@ -1,0 +1,68 @@
+<resources>
+    <string name="viewer_close">Close</string>
+    <string name="viewer_photo">Photo</string>
+    <string name="viewer_video">Video</string>
+    <string name="viewer_imported">Imported</string>
+    <string name="viewer_imported_long">Imported from this phone</string>
+    <!-- Third of eleven files. -->
+    <string name="viewer_place">%1$d of %2$d</string>
+    <string name="viewer_share">Share</string>
+    <string name="viewer_like">Add to favorites</string>
+    <string name="viewer_unlike">Remove from favorites</string>
+    <string name="viewer_delete">Delete</string>
+    <string name="viewer_details">Details</string>
+    <string name="viewer_more">More</string>
+    <string name="viewer_play">Play</string>
+    <string name="viewer_pause">Pause</string>
+    <string name="viewer_mute">Turn sound off</string>
+    <string name="viewer_unmute">Turn sound on</string>
+    <string name="viewer_silent">No sound</string>
+    <!-- After the length of a video: "0:14, no sound". -->
+    <string name="viewer_silent_in">no sound</string>
+    <string name="viewer_position">Position in the video</string>
+    <!-- 5 seconds of 14 seconds. -->
+    <string name="viewer_time_of">%1$s of %2$s</string>
+    <string name="viewer_skip_back">−%d s</string>
+    <string name="viewer_skip_on">+%d s</string>
+    <string name="viewer_forward">Forward 10 seconds</string>
+    <string name="viewer_rewind">Back 10 seconds</string>
+    <string name="viewer_next">Next file</string>
+    <string name="viewer_previous">Previous file</string>
+    <string name="viewer_hide">Hide controls</string>
+    <string name="viewer_show">Show controls</string>
+    <string name="viewer_author">Author</string>
+    <string name="viewer_site">From</string>
+    <string name="viewer_in_post">In the post</string>
+    <string name="viewer_saved">Saved</string>
+    <string name="viewer_length">Length</string>
+    <string name="viewer_pixels">Resolution</string>
+    <string name="viewer_by">%1$d × %2$d</string>
+    <string name="viewer_format">Format</string>
+    <string name="viewer_size">Size</string>
+    <string name="viewer_file">File name</string>
+    <string name="viewer_folder">Folder</string>
+    <string name="viewer_link">Post</string>
+    <string name="viewer_elsewhere">Open with another app</string>
+    <string name="viewer_post">Open the original post</string>
+    <string name="viewer_copy">Copy link to the post</string>
+    <string name="viewer_copied">Link copied</string>
+    <string name="viewer_still">Stop the animation</string>
+    <string name="viewer_move">Play the animation</string>
+    <string name="viewer_loop">Repeat</string>
+    <string name="viewer_speed">Speed</string>
+    <string name="viewer_times">Speed %s</string>
+    <string name="viewer_deleted_photo">Photo deleted</string>
+    <string name="viewer_deleted_video">Video deleted</string>
+    <string name="viewer_undo">Undo</string>
+    <string name="viewer_kept">Android did not let Riva delete this file. Delete it from the Files app, in Download/Riva.</string>
+    <string name="viewer_gone">This file is gone</string>
+    <string name="viewer_gone_more">It was moved or deleted outside Riva.</string>
+    <string name="viewer_unreadable">This file cannot be shown here</string>
+    <string name="viewer_unreadable_more">It may be incomplete, or in a format this phone does not read. Another app may open it.</string>
+    <string name="viewer_nothing">There is no file to share</string>
+    <string name="viewer_no_app">No app on this phone can open it</string>
+    <item name="viewer_next" type="id"/>
+    <item name="viewer_previous" type="id"/>
+    <item name="viewer_forward" type="id"/>
+    <item name="viewer_rewind" type="id"/>
+</resources>

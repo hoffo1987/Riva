@@ -1,0 +1,28 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M0,0H108V70H0Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="54" android:startY="16" android:endX="54" android:endY="68"
+                android:startColor="#473CC2" android:centerColor="#665AE0" android:endColor="#9A8FFA"/>
+        </aapt:attr>
+    </path>
+    <!-- A low sun, as large as on a travel poster, and its road on the water. -->
+    <path android:pathData="M64,29.4A19.6,19.6 0 1 1 64,68.6A19.6,19.6 0 1 1 64,29.4Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="64" android:startY="30" android:endX="64" android:endY="67"
+                android:startColor="#FFE9A8" android:endColor="#FFC071"/>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M0,65Q13.5,62.6 27,65T54,65T81,65T108,65V108H0Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="54" android:startY="64" android:endX="54" android:endY="92"
+                android:startColor="#3B33A2" android:endColor="#1E1B5C"/>
+        </aapt:attr>
+    </path>
+    <path android:strokeColor="#FFC071" android:strokeAlpha=".85" android:strokeWidth="2.2" android:strokeLineCap="round"
+        android:pathData="M61,86H71"/>
+    <path android:strokeColor="#8379F0" android:strokeAlpha=".7" android:strokeWidth="2.2" android:strokeLineCap="round"
+        android:pathData="M42,86.6H49"/>
+</vector>

@@ -1,0 +1,26 @@
+<resources>
+    <style name="Riva" parent="Launch">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:isLightTheme">@bool/light_bars</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:windowBackground">@drawable/launch</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">@bool/light_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/light_bars</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+    <!-- The share panel floats over the app the person is sharing from. -->
+    <style name="Riva.Share" parent="Riva">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:backgroundDimEnabled">false</item>
+    </style>
+    <!-- Seen for an instant at launch. Close to the page color of the default palette. -->
+    <color name="background">#EAEAF7</color>
+    <!-- Cursor and handles of the text fields. -->
+    <color name="accent">#5953D3</color>
+    <bool name="light_bars">true</bool>
+</resources>

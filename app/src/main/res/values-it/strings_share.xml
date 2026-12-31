@@ -1,0 +1,76 @@
+<resources>
+    <string name="share_ask">Vuoi salvare questo post?</string>
+    <plurals name="share_ask_files">
+        <item quantity="one">Vuoi copiare questo file nell’archivio?</item>
+        <item quantity="other">Vuoi copiare questi %d file nell’archivio?</item>
+    </plurals>
+    <string name="share_background">Continua in background</string>
+    <string name="share_send">Condividi</string>
+    <string name="share_again">Scarica di nuovo</string>
+    <string name="share_close">Chiudi</string>
+    <string name="share_post">Apri il post</string>
+    <string name="share_space">Libera spazio</string>
+    <plurals name="share_others">
+        <item quantity="one">un altro in arrivo</item>
+        <item quantity="other">altri %d in arrivo</item>
+    </plurals>
+    <string name="share_with">%1$s, %2$s</string>
+    <string name="share_of">%1$d%% di %2$s</string>
+    <string name="share_file">%1$d di %2$d</string>
+    <string name="share_speed">%s/\u2060s</string>
+    <string name="share_none_title">Qui non c’è un post da salvare</string>
+    <string name="share_none">Condividi con Riva il link di un post pubblico, oppure foto e video del telefono.</string>
+    <string name="share_page_title">Questo link non è un post</string>
+    <string name="share_page">Porta a un profilo, a un’altra pagina o a un tipo di post che Riva non sa leggere. Apri il post che vuoi e condividi quello.</string>
+    <string name="share_many_title">Troppi file insieme</string>
+    <string name="share_many">Riva prende fino a %d foto e video per volta. Condividili in gruppi più piccoli.</string>
+    <string name="share_no_app">Nessuna app di questo telefono può aprire il post.</string>
+
+    <string name="pick_title">Scegli cosa salvare</string>
+    <plurals name="pick_photos">
+        <item quantity="one">%d foto</item>
+        <item quantity="other">%d foto</item>
+    </plurals>
+    <plurals name="pick_videos">
+        <item quantity="one">%d video</item>
+        <item quantity="other">%d video</item>
+    </plurals>
+    <string name="pick_both">%1$s e %2$s</string>
+    <string name="pick_hint">Tocca o trascina sulle anteprime.</string>
+    <plurals name="pick_missing">
+        <item quantity="one">%1$d non si può salvare: %2$s non lo rende disponibile.</item>
+        <item quantity="other">%1$d non si possono salvare: %2$s non li rende disponibili.</item>
+    </plurals>
+    <string name="pick_page">Solo le slide che la pagina ha già caricato.</string>
+    <string name="pick_all">Tutti</string>
+    <string name="pick_none">Nessuno</string>
+    <string name="pick_save">Salva %1$d di %2$d</string>
+    <string name="pick_empty">Scegline almeno uno</string>
+    <string name="pick_photo">Foto %1$d di %2$d</string>
+    <string name="pick_video">Video %1$d di %2$d</string>
+    <string name="pick_silent">Senza audio</string>
+    <string name="pick_saved">Già in archivio</string>
+    <string name="pick_unavailable">Non disponibile</string>
+    <string name="pick_one_photo">Vuoi salvare questa foto?</string>
+    <string name="pick_one_video">Vuoi salvare questo video?</string>
+    <string name="pick_silent_title">Questo video è senza audio</string>
+    <string name="pick_silent_body">L’unica copia pulita non ha il suono, di solito perché la musica è protetta. La vuoi lo stesso?</string>
+    <string name="pick_silent_save">Salva senza audio</string>
+    <string name="pick_reading">Rileggo il post</string>
+
+    <string name="arrivals_title">Download</string>
+    <string name="arrivals_now">In arrivo</string>
+    <string name="arrivals_ask">Aspettano te</string>
+    <string name="arrivals_today">Finiti oggi</string>
+    <string name="arrivals_older">Prima di oggi</string>
+    <string name="arrivals_empty_title">Nessun download</string>
+    <string name="arrivals_empty">Condividi un post con Riva, oppure incolla il suo link nella pagina Inizio.</string>
+    <string name="arrivals_clear">Togli quelli finiti</string>
+    <string name="arrivals_remove">Togli dall’elenco</string>
+    <string name="arrivals_stay">I file restano nell’archivio.</string>
+    <string name="arrivals_copy">Copia il link</string>
+    <string name="arrivals_copied">Link copiato</string>
+    <string name="arrivals_stop">Ferma il download</string>
+    <string name="arrivals_back">Torna all’elenco</string>
+    <string name="arrivals_choose">Scegli</string>
+</resources>

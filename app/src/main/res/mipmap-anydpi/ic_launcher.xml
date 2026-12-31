@@ -1,0 +1,5 @@
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools" tools:ignore="MonochromeLauncherIcon">
+    <!-- A dedicated monochrome icon is supplied in mipmap-anydpi-v33. -->
+    <background android:drawable="@drawable/sail_sky"/>
+    <foreground android:drawable="@drawable/sail"/>
+</adaptive-icon>

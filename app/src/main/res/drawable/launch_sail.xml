@@ -1,0 +1,32 @@
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt" android:drawable="@drawable/launch_scene">
+    <!-- Half a second, and every instant of it is already a finished picture: the app may be ready before the end. -->
+    <target android:name="sun">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:propertyName="translateY" android:valueFrom="19" android:valueTo="0" android:duration="480"
+                android:interpolator="@android:interpolator/decelerate_cubic"/>
+        </aapt:attr>
+    </target>
+    <target android:name="sea">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:propertyName="translateX" android:valueFrom="-20" android:valueTo="0" android:duration="500"
+                android:interpolator="@android:interpolator/decelerate_quad"/>
+        </aapt:attr>
+    </target>
+    <target android:name="boat">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator android:propertyName="translateX" android:valueFrom="-34" android:valueTo="0" android:duration="460"
+                    android:interpolator="@android:interpolator/decelerate_cubic"/>
+                <objectAnimator android:propertyName="rotation" android:valueFrom="9" android:valueTo="0" android:duration="500"
+                    android:interpolator="@android:interpolator/overshoot"/>
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="foam">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:propertyName="trimPathEnd" android:valueFrom="0" android:valueTo="1" android:startOffset="120" android:duration="360"
+                android:interpolator="@android:interpolator/decelerate_quad"/>
+        </aapt:attr>
+    </target>
+</animated-vector>

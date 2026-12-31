@@ -1,0 +1,68 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Downloads continue with the screen off. No gallery, contacts, location or phone access. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.RUN_USER_INITIATED_JOBS"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" android:maxSdkVersion="33"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <!-- Only to go on with a queue that a restart of the phone has cut. See the receiver Resume. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <application android:allowBackup="true" android:label="@string/app_name" android:icon="@mipmap/ic_launcher"
+        android:theme="@style/Riva" android:usesCleartextTraffic="false" android:supportsRtl="true"
+        android:enableOnBackInvokedCallback="true" android:localeConfig="@xml/locales_config"
+        android:dataExtractionRules="@xml/backup_policy" android:fullBackupContent="@xml/backup_rules">
+        <!-- The system WebView sends no usage statistics about this app. -->
+        <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true"/>
+        <activity android:name="io.github.hoffo1987.riva.MainActivity" android:exported="true" android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|keyboardHidden|keyboard|navigation|density|fontScale|fontWeightAdjustment|locale|layoutDirection|colorMode|touchscreen"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity>
+        <!-- A small panel over the app the person is sharing from. -->
+        <activity android:name="io.github.hoffo1987.riva.ShareActivity" android:exported="true"
+            android:theme="@style/Riva.Share" android:taskAffinity="" android:excludeFromRecents="true"
+            android:documentLaunchMode="never" android:launchMode="singleTop" android:label="@string/app_name"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|keyboardHidden|keyboard|navigation|density|fontScale|fontWeightAdjustment|locale|layoutDirection|colorMode|touchscreen">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/plain"/>
+                <data android:mimeType="text/html"/>
+                <data android:mimeType="text/uri-list"/>
+                <data android:mimeType="image/*"/>
+                <data android:mimeType="video/*"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="image/*"/>
+                <data android:mimeType="video/*"/>
+            </intent-filter>
+        </activity>
+        <service android:name="io.github.hoffo1987.riva.EngineJob" android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE"/>
+        <!-- Only up to Android 13. From 14 on, where this type needs its own permission, EngineJob does the work. -->
+        <service android:name="io.github.hoffo1987.riva.EngineService" android:exported="false"
+            android:foregroundServiceType="dataSync" tools:ignore="ForegroundServicePermission"/>
+        <!-- Quick settings. It only opens the app, ready to paste. -->
+        <service android:name="io.github.hoffo1987.riva.PasteTile" android:exported="true" android:icon="@drawable/exp_tile"
+            android:label="@string/exp_tile" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+        </service>
+        <receiver android:name="io.github.hoffo1987.riva.NoticeActions" android:exported="false"/>
+        <!-- Off. Riva turns it on while something is in line, and off again when the line is empty. -->
+        <receiver android:name="io.github.hoffo1987.riva.Resume" android:exported="false" android:enabled="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

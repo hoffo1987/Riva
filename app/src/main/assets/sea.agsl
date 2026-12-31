@@ -1,0 +1,110 @@
+// The water of the bay, for RuntimeShader. In dp, the horizon at y 0. Canvas twin and uniforms: BaySea.
+uniform shader land;
+uniform shader rig;
+uniform float2 area, landAt, rigSize;
+uniform float unit, t, gust, tower;
+uniform float4 sun, ring, beam;
+uniform float4 boats[4];
+layout(color) uniform half4 far, mid, deep, shoal, spark, glow;
+
+float hash(float2 q) {
+    float3 a = fract(q.xyx * float3(.1031, .1030, .0973));
+    a += dot(a, a.yzx + 33.33);
+    return fract((a.x + a.y) * a.z);
+}
+float noise(float2 q) {
+    float2 i = floor(q), f = q - i;
+    f = f * f * (3. - 2. * f);
+    return mix(mix(hash(i), hash(i + float2(1., 0.)), f.x), mix(hash(i + float2(0., 1.)), hash(i + float2(1., 1.)), f.x), f.y);
+}
+// A row of lenses: x and y inside the cell, half length and half height. 1 inside, with a soft edge of one pixel.
+float lens(float2 at, float a, float b, float edge) {
+    float r = length(at / float2(max(a, .001), b));
+    return a < .02 ? 0. : 1. - smoothstep(1. - edge, 1. + edge, r);
+}
+
+half4 main(float2 p) {
+    float d = max(p.y, 0.), v = d / area.y, s = (d + 6.) / (area.y + 6.);
+    // The same water, seen from low: everything shrinks toward the horizon with the same shape.
+    float2 q = float2((p.x - area.x * .5) / s * .016, -log(s) * 4.4);
+    float pixel = 4.4 / (unit * (d + 6.));
+
+    float a = noise(q * float2(1., 3.3) + float2(t * .09, t * .40));
+    float b = noise(q * float2(2.4, 7.1) + float2(9. - t * .17, t * .66));
+    float h = a * .60 + b * .40;
+
+    float2 r = (p - ring.xy) * float2(1., 2.6);
+    float rd = length(r), wave = 0.;
+    if (ring.w > 0.) {
+        float x = (rd - ring.z) / (7. + ring.z * .10);
+        wave = ring.w * exp(-x * x) * cos(x * 3.4);
+    }
+
+    // Body of the water, then what it reflects: almost everything far away, little under our eyes.
+    half3 c = mix(mid.rgb, deep.rgb, half(smoothstep(.10, .60, v)));
+    c = mix(c, shoal.rgb, half(smoothstep(.62, 1.02, v + (a - .5) * .10)));
+    float lean = (h - .5) * (2.6 + 58. * s) * (1. + .6 * gust) + wave * 10.;
+    float2 m = float2(p.x + lean, d + (b - .5) * (1.6 + 30. * s) * step(2., d));
+    half3 seen = land.eval((m + float2(landAt.x, 0.)) * landAt.y).rgb;
+    c = mix(c, seen, half(mix(.94, .0, smoothstep(.0, .66, v))));
+    c = mix(c, far.rgb, half(.55 * (1. - smoothstep(0., .055, v))));
+
+    // Backs of the swell in the light, hollows in the shade.
+    float soft = clamp(pixel * 9., .012, .5), keep = 1. - smoothstep(.10, .34, pixel);
+    float crest = smoothstep(0., soft, h - .585) * keep, hollow = smoothstep(0., soft, .385 - h) * keep;
+    c = mix(c, mix(far.rgb, c, .30), half(crest * (.30 - .16 * v)));
+    c = mix(c, mix(deep.rgb, mid.rgb, .12), half(hollow * (.42 - .20 * v) * smoothstep(.0, .12, v)));
+
+    // Light that dances on the sand where it is shallow.
+    float low = smoothstep(.60, .92, v);
+    if (low > 0.) {
+        float2 k = q * float2(3.1, 5.2);
+        float net = abs(noise(k + float2(t * .22, t * .30)) - noise(k * 1.07 + float2(4. - t * .26, 7. + t * .18)));
+        c = mix(c, mix(shoal.rgb, spark.rgb, .62), half((1. - smoothstep(.0, .09, net)) * low * .30));
+    }
+
+    // Boats, broken by the same water.
+    for (int i = 0; i < 4; i++) {
+        float4 o = boats[i];
+        if (o.w <= 0.) continue;
+        float size = abs(o.z), below = (p.y - o.y) / size;
+        if (below < -1. || below > 92.) continue;
+        float2 at = float2((p.x + lean * (.12 + below * .010) - o.x) / o.z + 58., 103. - max(below, 0.) * 1.16 - (b - .5) * below * .22);
+        if (at.x < 0. || at.x > 116. || at.y < 0.) continue;
+        half4 hull = rig.eval(at / float2(116., 105.) * rigSize);
+        float gap = smoothstep(.0, soft, abs(h - .5) - .05 + .13 * (1. - below / 92.));
+        c = mix(c, hull.rgb / max(hull.a, .001), half(hull.a * o.w * gap * .74 * (1. - smoothstep(20., 92., below))));
+        c = mix(c, deep.rgb, half(o.w * .45 * (1. - smoothstep(0., 5., below)) * hull.a));
+    }
+
+    // The path of the sun: lenses that open and close, crowded in the middle and rare at the sides.
+    float path = sun.y * (.62 + 1.9 * v), side = (p.x - sun.x + lean * .5) / path, g = exp(-side * side);
+    c = mix(c, glow.rgb, half(sun.z * g * .50 * (1. - .66 * v)));
+    for (int i = 0; i < 2; i++) {
+        float f = float(i), many = 7.4 - 2.6 * f, roll = t * (.42 + .2 * f), rows = q.y * many + roll, row = floor(rows);
+        // Every row keeps the scale of its middle, so its lenses lie flat instead of leaning with the perspective.
+        float level = (p.x - area.x * .5) * .016 * exp((row + .5 - roll) / (many * 4.4));
+        float across = level * (2.5 - f * .8) + hash(float2(row, 3. + f)) * 17. + t * (hash(float2(row, 8.)) - .5) * .5;
+        float cell = floor(across), pulse = .5 + .5 * sin(t * (1.6 + 2. * hash(float2(cell, row + 5.))) + 6.3 * hash(float2(cell, row)));
+        float open = clamp(g * 1.5 * (.30 + .8 * pulse) - .20 - .42 * v * (.5 + .5 * sin(row * 1.9 + cell * 1.3 - t * .7)), 0., 1.) + .55 * step(.988, hash(float2(cell + 31., row))) * smoothstep(.5, 1., pulse) * (1. - g);
+        float edge = clamp(pixel * many * 2.6, .06, .9);
+        float lit = lens(float2(fract(across) - .5, fract(rows) - .5), .52 * open, .34, edge);
+        c = mix(c, spark.rgb, half(lit * sun.z * (.92 - .35 * f)));
+    }
+    float line = exp(-pow((p.x - sun.x) / (sun.y * 1.7), 2.)) * (1. - smoothstep(0., 2.4, d));
+    c = mix(c, spark.rgb, half(line * sun.z));
+
+    // The lighthouse turns its light over the bay.
+    if (beam.z > 0.) {
+        float2 ray = float2((p.x - tower) / (d + 6.), 15. / (d + 6.) - 15. / 14.);
+        float far2 = length(ray), hit = dot(ray, beam.xy) / max(far2, .001);
+        float spot = smoothstep(.955, .998, hit) * beam.z / (1. + far2 * 1.1);
+        c += half3(1., .84, .52) * half(spot * (.16 + .62 * smoothstep(.50, .66, h)));
+    }
+    c += glow.rgb * half(beam.w * (.05 + .5 * smoothstep(.55, .7, h)) * (1. - .6 * v));
+    c = mix(c, spark.rgb, half(clamp(wave, 0., 1.) * .55));
+
+    // Half a step of noise: dark gradients would show bands.
+    c += half3(half(hash(p * unit) - .5) / 255.);
+    return half4(c, 1.);
+}

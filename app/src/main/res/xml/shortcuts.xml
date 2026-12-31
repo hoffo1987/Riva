@@ -1,0 +1,17 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="paste" android:enabled="true" android:icon="@drawable/exp_paste"
+        android:shortcutShortLabel="@string/exp_go_paste" android:shortcutLongLabel="@string/exp_go_paste_long">
+        <intent android:action="io.github.hoffo1987.riva.PASTE" android:targetPackage="io.github.hoffo1987.riva"
+            android:targetClass="io.github.hoffo1987.riva.MainActivity"/>
+    </shortcut>
+    <shortcut android:shortcutId="archive" android:enabled="true" android:icon="@drawable/exp_archive"
+        android:shortcutShortLabel="@string/exp_go_archive" android:shortcutLongLabel="@string/exp_go_archive_long">
+        <intent android:action="io.github.hoffo1987.riva.ARCHIVE" android:targetPackage="io.github.hoffo1987.riva"
+            android:targetClass="io.github.hoffo1987.riva.MainActivity"/>
+    </shortcut>
+    <shortcut android:shortcutId="browser" android:enabled="true" android:icon="@drawable/exp_browser"
+        android:shortcutShortLabel="@string/exp_go_browser" android:shortcutLongLabel="@string/exp_go_browser_long">
+        <intent android:action="io.github.hoffo1987.riva.BROWSER" android:targetPackage="io.github.hoffo1987.riva"
+            android:targetClass="io.github.hoffo1987.riva.MainActivity"/>
+    </shortcut>
+</shortcuts>

@@ -1,0 +1,171 @@
+<resources>
+    <!-- The row in Settings stays hidden while this is only the site. -->
+    <string name="source_url" translatable="false">https://github.com/hoffo1987/Riva</string>
+
+    <string name="settings_look">Appearance</string>
+    <string name="settings_mode_system">Auto</string>
+    <string name="settings_mode_light">Light</string>
+    <string name="settings_mode_dark">Dark</string>
+    <string name="settings_color">Color</string>
+    <string name="settings_language">Language</string>
+    <!-- The name of the language this file is written in. -->
+    <string name="settings_language_name">English</string>
+    <string name="settings_motion">Animations</string>
+    <string name="settings_motion_more">The bay, the waves and the springs of the controls</string>
+    <string name="settings_motion_off">Turned off for the whole phone. Tap to open the accessibility settings.</string>
+    <string name="settings_haptic">Vibration</string>
+    <string name="settings_haptic_more">A light tick under your finger when you touch a control</string>
+
+    <string name="settings_downloads">Downloads</string>
+    <string name="settings_quick">Start as soon as I share</string>
+    <string name="settings_quick_more">When it is off, Riva waits for your tap</string>
+    <string name="settings_album">Ask which slides</string>
+    <string name="settings_album_more">In posts with several photos or videos, and in stories. When it is off, the whole post is saved, and of a story only the one from the link.</string>
+    <string name="settings_notice">Notify me when they finish</string>
+    <string name="settings_notice_more">Useful when you go back to what you were doing</string>
+    <string name="settings_notice_blocked">Notifications are blocked. Tap to allow them in the phone settings.</string>
+    <string name="settings_clip">Suggest copied links</string>
+    <string name="settings_clip_more">Android only tells Riva that there is a link. The text is read when you tap to save or paste it.</string>
+
+    <string name="settings_space_none">Nothing saved yet. Here you will see how much room your files take.</string>
+    <plurals name="settings_space_more">
+        <item quantity="one">%1$d file in Download/Riva. The phone has %2$s free.</item>
+        <item quantity="other">%1$d files in Download/Riva. The phone has %2$s free.</item>
+    </plurals>
+    <plurals name="settings_videos">
+        <item quantity="one">%d video</item>
+        <item quantity="other">%d videos</item>
+    </plurals>
+    <plurals name="settings_photos">
+        <item quantity="one">%d photo</item>
+        <item quantity="other">%d photos</item>
+    </plurals>
+
+    <string name="settings_reader">Site reader</string>
+    <string name="settings_reader_name">yt-dlp %s</string>
+    <string name="settings_reader_inside">The one that came with Riva</string>
+    <string name="settings_reader_updated">Updated by you</string>
+    <string name="settings_reader_why">Sites change often and now and then a link stops working. This updates only the part that reads X, Pinterest, Bluesky, Twitch, Imgur and Dailymotion. It comes from PyPI, the public library of Python, and only when you tap.</string>
+    <string name="settings_reader_update">Check for updates</string>
+    <string name="settings_reader_reset">Go back to the original</string>
+    <string name="settings_reader_wait">Checking on PyPI</string>
+    <string name="settings_reader_current">You already have the latest version</string>
+    <string name="settings_reader_ready">Version %s is ready. Riva will use it the next time it starts.</string>
+    <string name="settings_reader_offline">No connection. Try again when you are online.</string>
+    <string name="settings_reader_refused">The new version did not pass the checks. Riva keeps the one it has.</string>
+    <string name="settings_reader_back">Riva will use the original the next time it starts</string>
+
+    <string name="settings_mine">Shortcuts</string>
+    <string name="settings_mine_row">Your profiles</string>
+    <string name="settings_mine_more">Open your own pages from Home with one tap</string>
+    <!-- 1 is a handle, 2 the site. -->
+    <string name="settings_mine_one">\@%1$s on %2$s</string>
+    <string name="settings_mine_both">\@%1$s on %2$s, \@%3$s on %4$s</string>
+    <string name="settings_mine_title">Your profiles</string>
+    <string name="settings_mine_why">When you open a site from Home, Riva takes you to your page. The names are kept with Riva’s settings, and a site sees only its own when you open it.</string>
+    <string name="settings_field_name">Your name</string>
+    <string name="settings_field_optional">Optional</string>
+    <string name="settings_field_handle">username</string>
+    <string name="settings_field_wrong">Use the name you see on your profile: letters, numbers, dots and underscores.</string>
+    <string name="settings_web">Clear cookies and site data</string>
+    <string name="settings_web_more">What Instagram and TikTok stored when you opened them in Riva</string>
+    <string name="settings_web_ask">Clear cookies and site data?</string>
+    <string name="settings_web_ask_more">If you signed in to a site inside Riva, you will have to sign in again. Your saved photos and videos stay where they are.</string>
+    <string name="settings_web_yes">Clear</string>
+    <string name="settings_web_done">Site data cleared</string>
+
+    <string name="settings_help">Help and information</string>
+    <string name="settings_guide">Guide</string>
+    <string name="settings_guide_more">How to save, and what cannot be saved</string>
+    <string name="settings_privacy">Privacy</string>
+    <string name="settings_privacy_more">What stays here and who Riva talks to</string>
+    <string name="settings_licenses">Licenses</string>
+    <string name="settings_licenses_more">The open source software inside Riva</string>
+    <string name="settings_source">Source code</string>
+    <string name="settings_source_more">Anyone can read it and check it</string>
+    <string name="settings_no_page">This phone has no page for this.</string>
+
+    <string name="guide_back">Back</string>
+    <string name="guide_title">Guide</string>
+    <string name="guide_share">Share the post with Riva</string>
+    <string name="guide_share_more">Tap Share on the post and choose Riva. The download starts and you stay where you were. To keep Riva first in the list, touch and hold its icon there and choose Pin.</string>
+    <string name="guide_paste">Or paste the link</string>
+    <string name="guide_paste_more">Copy the link from the post, open Riva and tap the button at the bottom right. You can also type it in the field on Home.</string>
+    <string name="guide_slides">Take only the slides you want</string>
+    <string name="guide_slides_more">When a post has several photos or videos, Riva shows them and you choose. They are saved in the order of the post. The link of one story also shows the others that person has online.</string>
+    <string name="guide_files">Your files are in Download/Riva</string>
+    <string name="guide_files_more">You find them in the archive, in the gallery and in any file manager. They stay on the phone even if you remove Riva. In Settings you can ask for a folder for each author.</string>
+    <string name="guide_cannot">What cannot be saved</string>
+    <string name="guide_private">Private posts</string>
+    <string name="guide_private_more">Riva reads what everyone can see without signing in. If the author limits who can see a post, Riva does not save it by itself. In its browser you can save what your own account shows you. Instagram shows stories only to people who signed in: sign in once in Riva’s browser and you can save the stories of public profiles too.</string>
+    <string name="guide_expired">Expired or deleted posts</string>
+    <string name="guide_expired_more">Stories last one day. When the site no longer has the file, nobody can get it back.</string>
+    <string name="guide_music">Music with rights</string>
+    <string name="guide_music_more">When the site protects the music, Riva can save the video without sound, if the site has it. It asks you first.</string>
+    <string name="guide_battery">If downloads stop when you leave</string>
+    <string name="guide_battery_more">Some phones close apps to save battery. Open the page of Riva, tap Battery and choose Unrestricted.</string>
+    <string name="guide_battery_held">Your phone is stopping Riva in the background. Open the page of Riva, tap Battery and choose Unrestricted.</string>
+    <string name="guide_battery_free">Some phones close apps to save battery. Yours already lets Riva work: there is nothing to change.</string>
+    <string name="guide_battery_open">Open the page of Riva</string>
+    <string name="guide_battery_free_name">Unrestricted</string>
+    <string name="guide_battery_saver_name">Optimized</string>
+
+    <string name="privacy_title">Privacy</string>
+    <string name="privacy_lead">Riva has no servers of its own. What you save stays with you.</string>
+    <string name="privacy_phone">On your phone</string>
+    <string name="privacy_files">Your files</string>
+    <string name="privacy_files_more">Photos and videos go to Download/Riva. If you remove the app, they stay.</string>
+    <string name="privacy_memory">The memory of the archive</string>
+    <string name="privacy_memory_more">For each file Riva writes down its address, author, caption and date, in a database only the app can open. It does not go into the backups of the phone, and it disappears if you remove the app. You can save a copy of it in Settings: it is a readable file and it stays where you put it.</string>
+    <string name="privacy_clip">The clipboard</string>
+    <string name="privacy_clip_more">On Android 12 and later the phone tells Riva whether there is a link, not what it says. Riva reads the text only when you tap to save or paste it.</string>
+    <string name="privacy_net">On the network</string>
+    <string name="privacy_sites">The site of the link</string>
+    <string name="privacy_sites_more">Riva connects directly to the site of the post and to the servers that hold its files. Like any page you open, they see your IP address.</string>
+    <string name="privacy_browser">The pages you open inside Riva</string>
+    <string name="privacy_browser_more">Instagram and TikTok behave as in any browser, with their own cookies. If you say yes, your Instagram sign-in is also used for the stories you share, and goes only to Instagram. You can clear them in Settings, under Shortcuts.</string>
+    <string name="privacy_reader">Updates</string>
+    <string name="privacy_reader_more">Riva asks PyPI for a new site reader, and GitHub for a new version of the app, only when you tap.</string>
+    <string name="privacy_never">What is not there</string>
+    <string name="privacy_account">Accounts, ads and statistics</string>
+    <string name="privacy_account_more">Riva does not ask who you are, shows no ads and does not count what you do.</string>
+    <string name="privacy_gallery">Access to your gallery</string>
+    <string name="privacy_gallery_more">Riva sees the files it saved and those you choose to import, not your other photos.</string>
+
+    <string name="licenses_title">Licenses</string>
+    <string name="licenses_lead">Riva is made with the work of many people. These are their names and their terms.</string>
+    <!-- 1 is the version, 2 the license. -->
+    <string name="licenses_row" translatable="false">%1$s, %2$s</string>
+    <string name="licenses_site">Open the project page</string>
+    <string name="licenses_missing">The text of this license is missing from the app.</string>
+
+    <string name="browser_title">%s inside Riva</string>
+    <string name="browser_back">Previous page</string>
+    <string name="browser_reload">Reload</string>
+    <string name="browser_close">Close the browser</string>
+    <string name="browser_dismiss">Hide this message</string>
+    <string name="browser_hint">Open a post to save it</string>
+    <string name="browser_hint_post">This page has a post</string>
+    <string name="browser_hint_enter">Then you come back to the story</string>
+    <string name="browser_hint_failed">Page not available</string>
+    <string name="browser_save">Save from this page</string>
+    <string name="browser_reading">Looking at the page</string>
+    <string name="browser_from_page">Try from the page</string>
+    <string name="browser_choose">Choose</string>
+    <string name="browser_again">Look again</string>
+    <string name="browser_outside">Open in the browser</string>
+    <string name="browser_only">Only Instagram and TikTok pages open here.</string>
+    <string name="browser_app">This opens only in the site’s app. From there you can share the post with Riva.</string>
+    <string name="browser_not_media">This is not a photo or a video Riva can save.</string>
+    <string name="browser_nothing">No photo or video in view. Bring it to the center and wait for it to load.</string>
+    <string name="browser_sign_in">Sign in</string>
+    <string name="browser_login">The site asks to sign in. Close its notice, if you can.</string>
+    <string name="browser_stream">The site is sending this video in pieces. Start it, then look again.</string>
+    <string name="browser_unreadable">The page is not ready. Wait for it to load.</string>
+    <string name="browser_changed">The page changed in the meantime.</string>
+    <string name="browser_failed">The page did not open</string>
+    <string name="browser_offline">Check the connection and try again.</string>
+    <string name="browser_unsafe">The connection to the site is not secure, so Riva stopped it.</string>
+    <string name="browser_crashed">The page stopped working and was closed. Open the site again.</string>
+    <string name="browser_no_app">This phone has no browser to open the page with.</string>
+</resources>

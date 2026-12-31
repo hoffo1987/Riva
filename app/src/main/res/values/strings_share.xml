@@ -1,0 +1,76 @@
+<resources>
+    <string name="share_ask">Save this post?</string>
+    <plurals name="share_ask_files">
+        <item quantity="one">Copy this file to your archive?</item>
+        <item quantity="other">Copy these %d files to your archive?</item>
+    </plurals>
+    <string name="share_background">Continue in background</string>
+    <string name="share_send">Share</string>
+    <string name="share_again">Download again</string>
+    <string name="share_close">Close</string>
+    <string name="share_post">Open the post</string>
+    <string name="share_space">Free up space</string>
+    <plurals name="share_others">
+        <item quantity="one">%d more on its way</item>
+        <item quantity="other">%d more on their way</item>
+    </plurals>
+    <string name="share_with">%1$s, %2$s</string>
+    <string name="share_of">%1$d%% of %2$s</string>
+    <string name="share_file">%1$d of %2$d</string>
+    <string name="share_speed">%s/\u2060s</string>
+    <string name="share_none_title">There is no post to save here</string>
+    <string name="share_none">Share the link of a public post with Riva, or photos and videos from the phone.</string>
+    <string name="share_page_title">This link is not a post</string>
+    <string name="share_page">It opens a profile, another page or a kind of post Riva cannot read. Open the post you want, then share that one.</string>
+    <string name="share_many_title">Too many files at once</string>
+    <string name="share_many">Riva takes up to %d photos and videos at a time. Share them in smaller groups.</string>
+    <string name="share_no_app">No app on this phone can open the post.</string>
+
+    <string name="pick_title">Choose what to save</string>
+    <plurals name="pick_photos">
+        <item quantity="one">%d photo</item>
+        <item quantity="other">%d photos</item>
+    </plurals>
+    <plurals name="pick_videos">
+        <item quantity="one">%d video</item>
+        <item quantity="other">%d videos</item>
+    </plurals>
+    <string name="pick_both">%1$s and %2$s</string>
+    <string name="pick_hint">Tap or drag over the previews.</string>
+    <plurals name="pick_missing">
+        <item quantity="one">%1$d cannot be saved: %2$s does not make it available.</item>
+        <item quantity="other">%1$d cannot be saved: %2$s does not make them available.</item>
+    </plurals>
+    <string name="pick_page">Only the slides the page has already loaded.</string>
+    <string name="pick_all">All</string>
+    <string name="pick_none">None</string>
+    <string name="pick_save">Save %1$d of %2$d</string>
+    <string name="pick_empty">Choose at least one</string>
+    <string name="pick_photo">Photo %1$d of %2$d</string>
+    <string name="pick_video">Video %1$d of %2$d</string>
+    <string name="pick_silent">No sound</string>
+    <string name="pick_saved">In your archive</string>
+    <string name="pick_unavailable">Not available</string>
+    <string name="pick_one_photo">Save this photo?</string>
+    <string name="pick_one_video">Save this video?</string>
+    <string name="pick_silent_title">This video has no sound</string>
+    <string name="pick_silent_body">The only clean copy comes without sound, usually because the music is protected. Do you still want it?</string>
+    <string name="pick_silent_save">Save without sound</string>
+    <string name="pick_reading">Reading the post again</string>
+
+    <string name="arrivals_title">Downloads</string>
+    <string name="arrivals_now">On the way</string>
+    <string name="arrivals_ask">Waiting for you</string>
+    <string name="arrivals_today">Finished today</string>
+    <string name="arrivals_older">Earlier</string>
+    <string name="arrivals_empty_title">Nothing on its way</string>
+    <string name="arrivals_empty">Share a post with Riva, or paste its link in Home.</string>
+    <string name="arrivals_clear">Remove the finished ones</string>
+    <string name="arrivals_remove">Remove from the list</string>
+    <string name="arrivals_stay">The files stay in the archive.</string>
+    <string name="arrivals_copy">Copy the link</string>
+    <string name="arrivals_copied">Link copied</string>
+    <string name="arrivals_stop">Stop the download</string>
+    <string name="arrivals_back">Back to the list</string>
+    <string name="arrivals_choose">Choose</string>
+</resources>

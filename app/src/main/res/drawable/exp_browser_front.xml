@@ -1,0 +1,14 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="1.5" android:scaleY="1.5" android:translateX="36" android:translateY="36">
+        <path android:pathData="M7.3,3.9H16.7A4.4,4.4 0 0 1 21.1,8.3V15.7A4.4,4.4 0 0 1 16.7,20.1H7.3A4.4,4.4 0 0 1 2.9,15.7V8.3A4.4,4.4 0 0 1 7.3,3.9Z"
+            android:fillColor="@color/exp_shortcut_mark" android:fillAlpha=".1"
+            android:strokeColor="@color/exp_shortcut_mark" android:strokeWidth="1.88" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+        <path android:pathData="M3.2,9.1H20.8"
+            android:strokeColor="@color/exp_shortcut_mark" android:strokeWidth="1.88" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+        <path android:pathData="M6.9,6.55h.01M9.9,6.55h.01"
+            android:strokeColor="@color/exp_shortcut_mark" android:strokeWidth="1.88" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+        <path android:pathData="M6.9,14.8C8.8,13.2 10.2,13.2 12,14.8C13.8,16.4 15.2,16.4 17.1,14.8"
+            android:strokeColor="@color/exp_shortcut_mark" android:strokeWidth="1.88" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    </group>
+</vector>

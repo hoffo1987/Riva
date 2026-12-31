@@ -1,0 +1,21 @@
+<resources>
+    <string name="scene_privacy_open">See what stays on the phone</string>
+    <!-- A failed download in a few words, for its row on Home. The whole reason is in strings_engine and strings_story. -->
+    <string name="brief_sign_in">Sign-in needed</string>
+    <string name="brief_off">Sign-in is off</string>
+    <string name="brief_ended">Sign-in expired</string>
+    <string name="brief_check">Check needed</string>
+    <string name="brief_wait">The site asks for a pause</string>
+    <string name="brief_browser">Save it in the browser</string>
+    <string name="brief_expired">Story no longer online</string>
+    <string name="brief_login">Account needed</string>
+    <string name="brief_private">Private profile</string>
+    <string name="brief_rights">Can’t be saved</string>
+    <string name="brief_empty">Nothing to save</string>
+    <string name="brief_unsupported">Link not supported</string>
+    <string name="brief_storage">Not enough space</string>
+    <string name="brief_file">Incomplete file</string>
+    <string name="brief_local">File can’t be read</string>
+    <string name="brief_interrupted">Download interrupted</string>
+    <string name="brief_site">Post can’t be read</string>
+</resources>

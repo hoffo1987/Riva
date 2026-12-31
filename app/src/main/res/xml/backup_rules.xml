@@ -1,0 +1,4 @@
+<!-- Android 10 and 11. The same choice as backup_policy.xml: phone to phone only, never the cloud. -->
+<full-backup-content>
+    <include domain="sharedpref" path="riva.xml" requireFlags="deviceToDeviceTransfer"/>
+</full-backup-content>

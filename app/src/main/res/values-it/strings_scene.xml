@@ -1,0 +1,21 @@
+<resources>
+    <string name="scene_privacy_open">Leggi cosa resta sul telefono</string>
+    <!-- A failed download in a few words, for its row on Home. The whole reason is in strings_engine and strings_story. -->
+    <string name="brief_sign_in">Serve il tuo accesso</string>
+    <string name="brief_off">Accesso non attivo</string>
+    <string name="brief_ended">Accesso scaduto</string>
+    <string name="brief_check">Serve una verifica</string>
+    <string name="brief_wait">Il sito chiede una pausa</string>
+    <string name="brief_browser">Da salvare nel browser</string>
+    <string name="brief_expired">Storia non più online</string>
+    <string name="brief_login">Serve un account</string>
+    <string name="brief_private">Profilo privato</string>
+    <string name="brief_rights">Non si può salvare</string>
+    <string name="brief_empty">Niente da salvare</string>
+    <string name="brief_unsupported">Link non supportato</string>
+    <string name="brief_storage">Manca spazio</string>
+    <string name="brief_file">File incompleto</string>
+    <string name="brief_local">File non leggibile</string>
+    <string name="brief_interrupted">Download interrotto</string>
+    <string name="brief_site">Post non leggibile</string>
+</resources>

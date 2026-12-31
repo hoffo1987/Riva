@@ -1,0 +1,27 @@
+Condividi un post pubblico con Riva: le sue foto e i suoi video arrivano in Download/Riva sul telefono. Il download parte e tu resti nell'app da cui venivi.
+
+Cosa puoi fare
+* Salvare un post con Condividi, oppure incollando il link. Anche più link insieme.
+* Scegliere le singole foto e i singoli video di un carosello. Ogni file conserva la sua posizione nel post.
+* Condividere una storia di Instagram e vedere tutte quelle che il profilo ha online.
+* Uscire dall'app: i download continuano in background e ripartono da soli quando torna la connessione o il telefono si riavvia. La notifica è facoltativa.
+* Ritrovare tutto in un archivio, cercando per autore, didascalia e sito, e poi condividere o eliminare. Puoi salvarne una copia per un telefono nuovo.
+* Avere la versione migliore che il sito offre a tutti. Riva non ingrandisce i file e non ne spaccia uno più piccolo per il migliore. Se vuoi video più piccoli, o download solo con il Wi-Fi, lo scegli nelle Preferenze.
+* Tenere solo l'audio di un video, se non può essere musica prestata dal sito.
+* Usare l'app in italiano o in inglese.
+
+Dove funziona
+Instagram e TikTok, più altri siti pubblici, tutti letti sul telefono:
+Facebook, X, Threads, Pinterest, Bluesky, Twitch, Imgur, LinkedIn, Tumblr, Dailymotion, Snapchat, Mastodon
+Da Facebook solo video e reel, da Twitch solo clip, da Snapchat solo Spotlight, da Mastodon i server principali.
+Solo post pubblici. YouTube non è supportato.
+
+Cosa non fa
+* Nessun account di Riva. I post che condividi si leggono senza accedere a niente. Solo le storie di Instagram chiedono il tuo accesso, fatto nel browser di Riva: resta sul telefono, va solo a Instagram e serve solo se dici di sì.
+* Nessuna pubblicità, nessuna statistica e nessun nostro server. Il telefono parla con il sito del post, e con nessun altro se non lo chiedi tu.
+* Niente flussi protetti. Riva non salva mai da sola un post privato: nel suo browser puoi salvare quello che il tuo account ti mostra. La musica presa dal catalogo di un sito resta fuori: quando si può fare bene, il video viene salvato senza audio.
+
+Da sapere
+I siti cambiano spesso: un link che funziona oggi può fallire domani, fino a un aggiornamento. yt-dlp, la parte che legge X, Pinterest, Bluesky, Twitch, Imgur e Dailymotion, si aggiorna dalle Preferenze, solo quando lo chiedi tu: arriva da PyPI, l'indice pubblico di Python. Per gli altri siti la correzione arriva con una nuova versione di Riva.
+
+Salva solo ciò che è tuo o che puoi tenere. Riva è un progetto indipendente e non è affiliata a Instagram, TikTok o agli altri siti nominati qui.

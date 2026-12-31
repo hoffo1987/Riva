@@ -1,0 +1,82 @@
+plugins {
+    id 'com.android.application'
+    id 'com.chaquo.python'
+}
+
+// One APK per processor, chosen with -PrivaAbi=arm64-v8a or x86_64. Without it both go in one file.
+// splits.abi is not enough here: Chaquopy keeps Python in the assets, which it does not filter.
+def abis = [universal: ['arm64-v8a', 'x86_64'], 'arm64-v8a': ['arm64-v8a'], x86_64: ['x86_64']]
+def abi = project.findProperty('rivaAbi') ?: 'universal'
+if (!abis.containsKey(abi)) throw new GradleException("rivaAbi is one of ${abis.keySet().join(', ')}")
+
+android {
+    namespace = project.rivaNamespace
+    compileSdk = project.rivaCompileSdk.toInteger()
+
+    defaultConfig {
+        applicationId = project.rivaApplicationId
+        minSdk = project.rivaMinSdk.toInteger()
+        targetSdk = project.rivaTargetSdk.toInteger()
+        ndk {
+            abiFilters.addAll(abis[abi])
+        }
+        // Release 12 gives 120, 121 and 122. The next release starts at 130, so every file of a
+        // newer release updates every file of an older one.
+        versionCode = project.rivaVersionCode.toInteger() * 10 + abis.keySet().toList().indexOf(abi)
+        versionName = project.rivaVersionName
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
+    }
+
+    // The dependency list would be encrypted with a Google key: nobody else could read it.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+
+    packaging {
+        resources {
+            excludes.addAll(['kotlin/**', 'DebugProbesKt.bin', 'META-INF/*.version'])
+        }
+    }
+
+    if (System.getenv('RIVA_KEYSTORE')) {
+        signingConfigs {
+            create('rivaRelease') {
+                storeFile = rootProject.file(System.getenv('RIVA_KEYSTORE'))
+                storePassword = System.getenv('RIVA_STORE_PASS')
+                keyAlias = System.getenv('RIVA_KEY_ALIAS')
+                keyPassword = System.getenv('RIVA_KEY_PASS') ?: storePassword
+            }
+        }
+        buildTypes.release.signingConfig = signingConfigs.getByName('rivaRelease')
+    }
+}
+
+dependencies {
+    implementation 'androidx.media3:media3-muxer:1.11.2'
+    implementation 'androidx.media3:media3-exoplayer:1.11.2'
+    implementation 'androidx.recyclerview:recyclerview:1.4.0'
+}
+
+chaquopy {
+    defaultConfig {
+        version = "3.12"
+        buildPython(System.getenv("RIVA_PYTHON") ?: "python")
+        pip {
+            options("--no-deps", "--require-hashes")
+            install("-r", "src/main/requirements.txt")
+        }
+    }
+}

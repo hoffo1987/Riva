@@ -1,0 +1,47 @@
+<resources>
+    <string name="tab_home">Inizio</string>
+    <string name="tab_archive">Archivio</string>
+    <string name="tab_settings">Preferenze</string>
+    <string name="paste_and_save">Incolla un link e salva</string>
+    <string name="link_copied">Hai copiato un link</string>
+    <string name="save">Salva</string>
+    <string name="see">Vedi</string>
+    <string name="all">Vedi tutti</string>
+    <string name="cancel">Annulla</string>
+    <string name="retry">Riprova</string>
+    <string name="open">Apri</string>
+    <string name="no_thanks">No, grazie</string>
+    <plurals name="arriving">
+        <item quantity="one">%d in arrivo</item>
+        <item quantity="other">%d in arrivo</item>
+    </plurals>
+    <plurals name="more_downloads">
+        <item quantity="one">Vedi un altro</item>
+        <item quantity="other">Vedi altri %d</item>
+    </plurals>
+    <string name="home_line">Le foto e i video che vuoi tenere</string>
+    <string name="hello">Ciao, %s</string>
+    <string name="link_hint">Scrivi o incolla un link</string>
+    <string name="save_link">Salva da questo link</string>
+    <string name="link_unknown">Non è il link di un post che Riva sa leggere. Copialo dal post, con Condividi e poi Copia link.</string>
+    <string name="clip_empty">Gli appunti sono vuoti. Copia il link dal post, poi torna qui.</string>
+    <string name="clip_no_link">Negli appunti non c’è un link supportato. Scrivilo qui, oppure copialo di nuovo dal post.</string>
+    <string name="notice_ask">I download continuano anche se esci da Riva. Vuoi una notifica quando finiscono?</string>
+    <string name="notice_yes">Avvisami</string>
+    <string name="recent">Recenti</string>
+    <string name="first_title">Salva il primo post</string>
+    <string name="first_1">Apri un post e tocca Condividi</string>
+    <string name="first_1_more">Funziona da ogni app che condivide link.</string>
+    <string name="first_2">Scegli Riva dall’elenco</string>
+    <string name="first_2_more">Il download parte e tu resti dove eri.</string>
+    <string name="first_3">Lo ritrovi qui e in Download/Riva</string>
+    <string name="first_3_more">I file sono tuoi, nella memoria del telefono.</string>
+    <string name="works_with">Funziona con</string>
+    <string name="works_note">Solo post pubblici. Da Facebook solo video e reel, da Twitch solo clip, da Snapchat solo Spotlight, da Mastodon i server principali. Riva è un’app indipendente, non affiliata a nessuno di questi siti.</string>
+    <string name="open_site">Apri %s</string>
+    <string name="photo_from">Foto, %s</string>
+    <string name="video_from">Video, %s</string>
+    <string name="imported">importato</string>
+    <string name="no_file_picker">Su questo telefono non c’è un’app per scegliere i file.</string>
+    <string name="palette_dynamic">Sfondo</string>
+</resources>

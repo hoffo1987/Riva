@@ -1,0 +1,8 @@
+Prima versione pubblica.
+* Salva foto, video e caroselli dai post pubblici, con Condividi o con un link.
+* Condividi una storia di Instagram e vedi tutte quelle del profilo.
+* Quattordici siti, tutti letti sul telefono.
+* I download continuano in background e dopo un riavvio del telefono.
+* Un archivio in cui cercare per autore e didascalia, e una copia da conservare.
+* Solo l'audio di un video, qualità dei video, solo con il Wi-Fi.
+* Italiano e inglese.

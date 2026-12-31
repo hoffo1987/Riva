@@ -1,0 +1,8 @@
+First public version.
+* Save photos, videos and carousels from public posts, with Share or a link.
+* Share one Instagram story and see all those the profile has online.
+* Fourteen sites, all read on the phone.
+* Downloads go on in the background and after a restart of the phone.
+* An archive to search by author and caption, and a copy of it to keep.
+* Only the sound of a video, video quality, only on Wi-Fi.
+* English and Italian.

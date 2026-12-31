@@ -1,0 +1,4 @@
+<resources>
+    <!-- Parent of the app theme. From Android 12 on it also carries the launch screen: see values-v31. -->
+    <style name="Launch" parent="android:style/Theme.Material.Light.NoActionBar"/>
+</resources>
